@@ -1,0 +1,15 @@
+{
+  "name": "osler-med",
+  "version": "1.0.0",
+  "description": "Osler — Mobile-first clinical exam mastery for FCPS, MRCP, USMLE & PLAB doctors",
+  "private": false,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "node scripts/verify-build.js",
+    "deploy:vercel": "node scripts/deploy-vercel.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
