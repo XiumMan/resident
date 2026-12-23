@@ -1,7 +1,7 @@
 {
-  "name": "osler-med",
+  "name": "resident",
   "version": "1.0.0",
-  "description": "Osler — Mobile-first clinical exam mastery for FCPS, MRCP, USMLE & PLAB doctors",
+  "description": "the Resident — Mobile-first clinical exam prep for FCPS, MRCP, USMLE & PLAB doctors",
   "private": false,
   "scripts": {
     "start": "node server.js",

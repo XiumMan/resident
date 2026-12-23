@@ -1,4 +1,4 @@
-// Osler — Mobile-First Interactive Prototype Logic
+// the Resident — Mobile-First Interactive Prototype Logic
 
 (() => {
   const DATA = window.OSLER_DATA;
@@ -577,9 +577,9 @@
       <div class="view-pad">
         <div class="brand-row">
           <div class="brand-mark">
-            <svg class="osler-logo brand-logo" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lgApp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BFF"/><stop offset="0.55" stop-color="#1FA2FF"/><stop offset="1" stop-color="#00D9A3"/></linearGradient></defs><rect width="128" height="128" rx="34" fill="url(#lgApp)"/><path d="M86.6 41.4 A32 32 0 1 0 93 77.5" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M24 66 H46 L53 50 L63 84 L72 56 L78 66 H100" fill="none" stroke="#FFD23F" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="102" cy="66" r="8" fill="#FFD23F"/><circle cx="102" cy="66" r="3.2" fill="#2F5BFF"/></svg>
+            <svg class="res-logo brand-logo" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lgApp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BFF"/><stop offset="0.55" stop-color="#1FA2FF"/><stop offset="1" stop-color="#00D9A3"/></linearGradient></defs><rect width="128" height="128" rx="34" fill="url(#lgApp)"/><path d="M42 96 V32 H66 A18 18 0 0 1 66 68 H42" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 68 H70 L76 56 L85 94 L91 80 H98" fill="none" stroke="#FFD23F" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="80" r="7" fill="#FFD23F"/></svg>
             <div>
-              <div class="brand-name">Osler</div>
+              <div class="wordmark wordmark-sm"><span class="wordmark-the">the</span><span class="wordmark-name">Resident</span></div>
             </div>
           </div>
           <span class="chip chip-accent tabular">${escapeHtml(track.examDateLabel)}</span>

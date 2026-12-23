@@ -1,8 +1,10 @@
-# Osler — Clinical Exam Mastery for Doctors
+<p><img src="public/assets/resident-logo.svg" width="72" alt="the Resident logo"></p>
 
-**Osler** (`osler-med`) is a mobile-first postgraduate medical exam preparation prototype designed for time-starved doctors preparing for **FCPS Part 1/2, MRCP, USMLE, and PLAB**.
+# the Resident — Clinical Exam Prep for Doctors
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FXiumMan%2Fosler-med&project-name=osler-med&repository-name=osler-med)
+**the Resident** is a mobile-first postgraduate medical exam preparation prototype designed for time-starved doctors preparing for **FCPS Part 1/2, MRCP, USMLE, and PLAB**.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FXiumMan%2Fresident&project-name=resident&repository-name=resident)
 
 ## Mobile-First UX Highlights
 

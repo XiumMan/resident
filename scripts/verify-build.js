@@ -7,7 +7,7 @@ const REQUIRED_FILES = [
   'public/data.js',
   'public/app.js',
   'public/media-assets.js',
-  'public/assets/osler-logo.svg',
+  'public/assets/resident-logo.svg',
   'public/assets/cxr-case.png',
   'public/assets/lecture-pv-loop.png',
 ];

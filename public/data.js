@@ -1,4 +1,4 @@
-// Osler — Postgraduate Clinical Content Dataset (FCPS / MRCP / USMLE / PLAB)
+// the Resident — Postgraduate Clinical Content Dataset (FCPS / MRCP / USMLE / PLAB)
 
 window.OSLER_DATA = {
   tracks: {

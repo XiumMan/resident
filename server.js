@@ -96,5 +96,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Osler running at http://localhost:${PORT}`);
+  console.log(`the Resident running at http://localhost:${PORT}`);
 });

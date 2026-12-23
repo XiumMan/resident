@@ -43,7 +43,7 @@ async function deploy() {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        name: 'osler-med',
+        name: 'resident',
         target: 'production',
         files,
         projectSettings: {
