@@ -4,6 +4,8 @@
 
 **the Resident** is a mobile-first postgraduate medical exam preparation prototype designed for time-starved doctors preparing for **FCPS Part 1/2, MRCP, USMLE, and PLAB**.
 
+**Live demo:** https://resident-zeta.vercel.app
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FXiumMan%2Fresident&project-name=resident&repository-name=resident)
 
 ## Mobile-First UX Highlights
