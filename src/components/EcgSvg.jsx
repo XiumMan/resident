@@ -34,7 +34,7 @@ export function EcgSvg({ theme, withFindings }) {
         </pattern>
       </defs>
       <rect width="400" height="220" fill="url(#ecgBig)" />
-      <g fontFamily="JetBrains Mono, monospace" fontSize="10" fontWeight="700" fill={labelColor}>
+      <g fontFamily="Inter, Plus Jakarta Sans, system-ui, sans-serif" fontSize="10" fontWeight="700" fill={labelColor}>
         <text x="10" y="18">II</text>
         <text x="10" y="68">III</text>
         <text x="10" y="118">aVF</text>

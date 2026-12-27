@@ -23,6 +23,27 @@ const DATA = {
       todayDoneBase: 12,
       weeklyAccuracy: 74,
       continueTitle: 'Inferior STEMI, RTA & Neuro Localization',
+      streakDays: 14,
+      weeklyActivity: [
+        { day: 'M', count: 16 },
+        { day: 'T', count: 22 },
+        { day: 'W', count: 18 },
+        { day: 'T', count: 25 },
+        { day: 'F', count: 20 },
+        { day: 'S', count: 14 },
+        { day: 'S', count: 12 },
+      ],
+      focusTopics: [
+        { label: 'Renal · Distal RTA', system: 'Renal', pct: 49, targetQ: 'fcps-q2' },
+        { label: 'CVS · HIT & Shock', system: 'CVS', pct: 54, targetQ: 'fcps-q4' },
+        { label: 'CNS · Brainstem Nuclei', system: 'CNS', pct: 58, targetQ: 'fcps-q3' },
+      ],
+      studyPlan: [
+        { id: 'solve-block', title: 'Complete CVS & Renal vignette block', meta: '4 cases · ~8 min', actionTab: 'practice', targetQ: 'fcps-q1' },
+        { id: 'watch-lecture', title: 'Watch RV Infarction micro-lecture', meta: '6 min synced clip', actionTab: 'learn' },
+        { id: 'flip-recall', title: 'Review due Rapid Recall cards', meta: '3 cards · spaced SRS', actionTab: 'today-recall' },
+        { id: 'fix-blindspot', title: 'Re-check confident misses', meta: '2 priority traps', actionTab: 'practice', targetQ: 'fcps-q2' },
+      ],
       questions: [
         {
           id: 'fcps-q1',
@@ -498,6 +519,26 @@ const DATA = {
       todayDoneBase: 7,
       weeklyAccuracy: 69,
       continueTitle: 'Tension Pneumothorax, Addison Crisis & LEMS',
+      streakDays: 9,
+      weeklyActivity: [
+        { day: 'M', count: 10 },
+        { day: 'T', count: 14 },
+        { day: 'W', count: 12 },
+        { day: 'T', count: 18 },
+        { day: 'F', count: 15 },
+        { day: 'S', count: 9 },
+        { day: 'S', count: 7 },
+      ],
+      focusTopics: [
+        { label: 'CNS · NMJ Syndromes', system: 'CNS', pct: 52, targetQ: 'mrcp-q3' },
+        { label: 'Endo · Addisonian Crisis', system: 'Endo', pct: 58, targetQ: 'mrcp-q2' },
+        { label: 'Resp · Tension PTX', system: 'Resp', pct: 74, targetQ: 'mrcp-q1' },
+      ],
+      studyPlan: [
+        { id: 'solve-block', title: 'Solve ITU & Endocrine emergencies', meta: '3 cases · SI units', actionTab: 'practice', targetQ: 'mrcp-q1' },
+        { id: 'watch-lecture', title: 'Watch MRCP Acute Emergencies', meta: '5 min synced clip', actionTab: 'learn' },
+        { id: 'flip-recall', title: 'Review Addison & LEMS cards', meta: '2 cards due', actionTab: 'today-recall' },
+      ],
       questions: [
         {
           id: 'mrcp-q1',
@@ -860,6 +901,26 @@ const DATA = {
       todayDoneBase: 0,
       weeklyAccuracy: 0,
       continueTitle: 'Aortic Dissection, Kawasaki & DKA K+ Rule',
+      streakDays: 1,
+      weeklyActivity: [
+        { day: 'M', count: 0 },
+        { day: 'T', count: 4 },
+        { day: 'W', count: 6 },
+        { day: 'T', count: 8 },
+        { day: 'F', count: 5 },
+        { day: 'S', count: 3 },
+        { day: 'S', count: 0 },
+      ],
+      focusTopics: [
+        { label: 'Endo · DKA Potassium Rule', system: 'Endo', pct: 48, targetQ: 'usmle-q3' },
+        { label: 'CVS · Aortic Dissection', system: 'CVS', pct: 52, targetQ: 'usmle-q1' },
+        { label: 'Peds · Kawasaki Disease', system: 'Peds', pct: 58, targetQ: 'usmle-q2' },
+      ],
+      studyPlan: [
+        { id: 'solve-block', title: 'Start Step 2 CK acute traps', meta: '3 cases · ~6 min', actionTab: 'practice', targetQ: 'usmle-q1' },
+        { id: 'watch-lecture', title: 'Watch Top 3 Acute Traps clip', meta: '4 min overview', actionTab: 'learn' },
+        { id: 'flip-recall', title: 'Warm up recall deck', meta: '2 cards due', actionTab: 'today-recall' },
+      ],
       questions: [
         {
           id: 'usmle-q1',
@@ -1204,6 +1265,26 @@ const DATA = {
       todayDoneBase: 0,
       weeklyAccuracy: 0,
       continueTitle: 'GCA, Neutropenic Sepsis & Acute Asthma',
+      streakDays: 1,
+      weeklyActivity: [
+        { day: 'M', count: 0 },
+        { day: 'T', count: 5 },
+        { day: 'W', count: 4 },
+        { day: 'T', count: 9 },
+        { day: 'F', count: 6 },
+        { day: 'S', count: 2 },
+        { day: 'S', count: 0 },
+      ],
+      focusTopics: [
+        { label: 'Rheum · GCA Steroids', system: 'Rheum', pct: 50, targetQ: 'plab-q1' },
+        { label: 'Resp · Acute Asthma ABG', system: 'Resp', pct: 56, targetQ: 'plab-q3' },
+        { label: 'Onc · Neutropenic Sepsis', system: 'Onc', pct: 62, targetQ: 'plab-q2' },
+      ],
+      studyPlan: [
+        { id: 'solve-block', title: 'Drill UK MLA golden-hour cases', meta: '3 cases · NICE exact', actionTab: 'practice', targetQ: 'plab-q1' },
+        { id: 'watch-lecture', title: 'Watch UK MLA Red Flags', meta: '3.5 min clip', actionTab: 'learn' },
+        { id: 'flip-recall', title: 'Review sepsis & GCA pearls', meta: '2 cards due', actionTab: 'today-recall' },
+      ],
       questions: [
         {
           id: 'plab-q1',

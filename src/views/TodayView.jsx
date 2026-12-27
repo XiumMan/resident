@@ -1,7 +1,12 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   Cards,
+  ChartBar,
+  Check,
+  Crosshair,
+  Flame,
+  ListChecks,
   Target,
   TrendUp,
   WarningCircle,
@@ -31,17 +36,21 @@ export function TodayView({
   doctorName,
   exam,
   es,
+  dailyGoal,
+  countdown,
   offlineMode,
   onStartPractice,
+  onOpenLearn,
   onStartMock,
   onFlipRecall,
   onRateRecall,
 }) {
   const recallRef = useRef(null);
+  const [donePlanIds, setDonePlanIds] = useState({});
 
   const submittedCount = Object.values(es.submitted).filter(Boolean).length;
   const practicedTotal = exam.todayDoneBase + submittedCount;
-  const practicedPct = Math.min(100, Math.round((practicedTotal / exam.dailyGoal) * 100));
+  const practicedPct = Math.min(100, Math.round((practicedTotal / dailyGoal) * 100));
 
   const correctSubmitted = exam.questions.filter(
     (q) => es.submitted[q.id] && q.options.find((o) => o.id === es.selected[q.id])?.isCorrect
@@ -66,48 +75,80 @@ export function TodayView({
     ).length + (exam.defaultOwned ? 2 : 0);
 
   const card = es.recallCards[es.recallIndex % es.recallCards.length];
+  const weekMax = Math.max(10, ...exam.weeklyActivity.map((d) => d.count));
 
   const handleJumpRecall = () => {
     recallRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
+  const togglePlanItem = (id) => {
+    setDonePlanIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handlePlanGo = (item) => {
+    if (item.actionTab === 'learn') {
+      onOpenLearn();
+    } else if (item.actionTab === 'today-recall') {
+      handleJumpRecall();
+    } else if (item.targetQ) {
+      const idx = exam.questions.findIndex((q) => q.id === item.targetQ);
+      onStartPractice(idx >= 0 ? idx : 0);
+    } else {
+      onStartPractice(es.currentQIndex);
+    }
+  };
+
+  const planDoneCount = exam.studyPlan.filter((p) => donePlanIds[p.id]).length;
+
   return (
     <section aria-label="Today dashboard">
-      <div className="phead">
-        <h1>{getGreetingPrefix()}, {doctorName}</h1>
-        <p>{formatTodayDate()} · {exam.name} · {exam.examDateLabel}</p>
+      {/* Greeting + Live Streak Pill */}
+      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
+        <div className="phead" style={{ marginBottom: 0 }}>
+          <h1>{getGreetingPrefix()}, {doctorName}</h1>
+          <p>
+            {formatTodayDate()} · {exam.name}
+            {countdown ? ` · ${countdown.compact}` : ''}
+          </p>
+        </div>
+        <span className="streak-pill" title="Daily study streak">
+          <Flame size={13} weight="fill" />
+          <span className="tabular">{exam.streakDays}d</span>
+        </span>
       </div>
 
       {offlineMode && (
-        <div className="offline-banner">
-          <WifiSlash size={16} weight="bold" />
-          <span>Hospital Dead-Zone · Using cached {exam.shortName} cases &amp; labs offline</span>
+        <div className="offline-banner anim-stagger" style={{ '--d': '30ms' }}>
+          <WifiSlash size={15} weight="bold" />
+          <span>Hospital Dead-Zone · Serving cached {exam.shortName} cases &amp; labs offline</span>
         </div>
       )}
 
-      {/* 3-Column Airy KPI Squircles */}
-      <div className="stats-row">
+      {/* 3 Compact KPI Squircles */}
+      <div className="stats-row anim-stagger" style={{ '--d': '40ms' }}>
         <div className="stat-card">
           <div className="stat-icon blue">
-            <Target size={17} weight="duotone" />
+            <Target size={15} weight="duotone" />
           </div>
           <span className="stat-label">Practiced</span>
-          <span className="stat-value">{practicedTotal}/{exam.dailyGoal}</span>
-          <span className="stat-sub">Daily goal</span>
+          <span className="stat-value">{practicedTotal}/{dailyGoal}</span>
+          <div className="stat-mini-bar">
+            <div style={{ width: `${Math.max(6, practicedPct)}%` }} />
+          </div>
         </div>
 
         <div className="stat-card">
           <div className="stat-icon mint">
-            <TrendUp size={17} weight="duotone" />
+            <TrendUp size={15} weight="duotone" />
           </div>
           <span className="stat-label">Accuracy</span>
           <span className="stat-value">{liveAccuracy > 0 ? `${liveAccuracy}%` : '—'}</span>
-          <span className="stat-sub">{submittedCount > 0 ? 'Live block' : 'This week'}</span>
+          <span className="stat-sub">{submittedCount > 0 ? 'Live block' : '+4% vs last wk'}</span>
         </div>
 
         <button type="button" className="stat-card" onClick={handleJumpRecall}>
           <div className="stat-icon amber">
-            <Cards size={17} weight="duotone" />
+            <Cards size={15} weight="duotone" />
           </div>
           <span className="stat-label">Recall</span>
           <span className="stat-value">{es.recallCards.length}</span>
@@ -115,8 +156,8 @@ export function TodayView({
         </button>
       </div>
 
-      {/* Single Vibrant Hero Squircle Card */}
-      <div className="hero-card">
+      {/* Single Vibrant Hero Squircle */}
+      <div className="hero-card anim-stagger" style={{ '--d': '80ms' }}>
         <div className="hero-top">
           <span className="hero-eyebrow">{exam.name} · {exam.subtitle}</span>
           <span className="hero-pill-badge">{submittedCount}/{exam.questions.length}</span>
@@ -133,7 +174,7 @@ export function TodayView({
             onClick={() => onStartPractice(es.currentQIndex)}
           >
             <span>Resume Practice</span>
-            <ArrowRight size={14} weight="bold" />
+            <ArrowRight size={13} weight="bold" />
           </button>
           <div className="quick-pills">
             <button type="button" className="quick-pill" onClick={() => onStartPractice(0)}>
@@ -149,11 +190,48 @@ export function TodayView({
         </div>
       </div>
 
-      {/* Compact Rapid Recall Squircle */}
-      <div className="flashcard-shell" ref={recallRef} id="recall-card">
+      {/* Today's Interactive Study Plan */}
+      <div className="plan-card anim-stagger" style={{ '--d': '120ms' }}>
+        <div className="card-head-row">
+          <h3 className="card-head-title">
+            <ListChecks size={15} weight="bold" style={{ color: 'var(--accent)' }} />
+            <span>Today&apos;s Study Plan</span>
+          </h3>
+          <span className="chip tabular">{planDoneCount}/{exam.studyPlan.length} done</span>
+        </div>
+        {exam.studyPlan.map((item) => {
+          const isDone = Boolean(donePlanIds[item.id]);
+          return (
+            <div key={item.id} className="plan-row">
+              <button
+                type="button"
+                className={`plan-check ${isDone ? 'done' : ''}`}
+                aria-label={`Mark ${item.title} ${isDone ? 'incomplete' : 'complete'}`}
+                onClick={() => togglePlanItem(item.id)}
+              >
+                {isDone && <Check size={12} weight="bold" />}
+              </button>
+              <div className="plan-body">
+                <div className={`plan-title ${isDone ? 'done' : ''}`}>{item.title}</div>
+                <div className="plan-meta">{item.meta}</div>
+              </div>
+              <button
+                type="button"
+                className="focus-btn-inline"
+                onClick={() => handlePlanGo(item)}
+              >
+                Open
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Compact Rapid Recall Flip Card */}
+      <div className="flashcard-shell anim-stagger" style={{ '--d': '155ms' }} ref={recallRef} id="recall-card">
         <div className="flashcard-head">
           <span className="chip chip-accent">{card.tag}</span>
-          <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+          <span className="tabular" style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--ink-muted)' }}>
             {(es.recallIndex % es.recallCards.length) + 1}/{es.recallCards.length}
           </span>
         </div>
@@ -185,10 +263,83 @@ export function TodayView({
         )}
       </div>
 
+      {/* 2-Column Insights: 7-Day Momentum & Focus Systems */}
+      <div className="insights-grid anim-stagger" style={{ '--d': '190ms' }}>
+        <div className="activity-card">
+          <div className="card-head-row" style={{ marginBottom: 4 }}>
+            <h3 className="card-head-title">
+              <ChartBar size={14} weight="bold" style={{ color: 'var(--accent)' }} />
+              <span>7-Day Momentum</span>
+            </h3>
+            <span className="tabular" style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
+              {exam.weeklyActivity.reduce((a, b) => a + b.count, 0)} Qs
+            </span>
+          </div>
+          <div className="week-bars" aria-label="Last 7 days question count">
+            {exam.weeklyActivity.map((d, idx) => {
+              const isToday = idx === exam.weeklyActivity.length - 1;
+              const pct = Math.max(8, Math.round((d.count / weekMax) * 100));
+              return (
+                <div key={`${d.day}-${idx}`} className="week-col">
+                  <div className="week-bar-track">
+                    <div
+                      className={`week-bar-fill bar-grow ${isToday ? 'is-today' : ''}`}
+                      style={{ height: `${pct}%`, '--d': `${idx * 45}ms` }}
+                      title={`${d.day}: ${d.count} Qs`}
+                    />
+                  </div>
+                  <span className={`week-day ${isToday ? 'is-today' : ''}`}>{d.day}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="activity-card">
+          <div className="card-head-row" style={{ marginBottom: 4 }}>
+            <h3 className="card-head-title">
+              <Crosshair size={14} weight="bold" style={{ color: 'var(--coral)' }} />
+              <span>Focus Systems</span>
+            </h3>
+          </div>
+          {exam.focusTopics.map((topic) => {
+            const barColor =
+              topic.pct < 55 ? 'var(--danger)' : topic.pct < 70 ? 'var(--warning)' : 'var(--correct)';
+            return (
+              <div key={topic.label} className="focus-row">
+                <div className="focus-head">
+                  <span className="focus-label">{topic.label}</span>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <span className="focus-pct">{topic.pct}%</span>
+                    <button
+                      type="button"
+                      className="focus-btn-inline"
+                      onClick={() => {
+                        const idx = exam.questions.findIndex((q) => q.id === topic.targetQ);
+                        onStartPractice(idx >= 0 ? idx : 0);
+                      }}
+                    >
+                      Drill
+                    </button>
+                  </div>
+                </div>
+                <div className="focus-bar">
+                  <div
+                    className="focus-bar-fill"
+                    style={{ width: `${topic.pct}%`, background: barColor }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {blindSpotCount > 0 && (
         <button
           type="button"
-          className="blindspot-link"
+          className="blindspot-link anim-stagger"
+          style={{ '--d': '220ms' }}
           id="btn-open-blindspot"
           onClick={() => {
             const idx = blindSpotQ ? exam.questions.findIndex((q) => q.id === blindSpotQ.id) : 0;
@@ -196,10 +347,10 @@ export function TodayView({
           }}
         >
           <span className="blindspot-link-left">
-            <WarningCircle size={17} weight="fill" />
+            <WarningCircle size={15} weight="fill" />
             <span>{blindSpotCount} &ldquo;Confident + Wrong&rdquo; blind spots to review</span>
           </span>
-          <ArrowRight size={15} weight="bold" />
+          <ArrowRight size={14} weight="bold" />
         </button>
       )}
     </section>

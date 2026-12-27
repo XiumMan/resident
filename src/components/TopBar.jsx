@@ -1,4 +1,4 @@
-import { BookmarkSimple, CaretDown, Flask, WifiSlash } from '@phosphor-icons/react';
+import { BookmarkSimple, CalendarPlus, CaretDown, Flask, Timer } from '@phosphor-icons/react';
 import { LogoMark } from './LogoMark.jsx';
 
 function formatMMSS(sec) {
@@ -11,11 +11,13 @@ function formatMMSS(sec) {
 export function TopBar({
   exam,
   initials,
-  offlineMode,
+  countdown,
+  isAccountActive,
   isMockSim,
   mockTimerSec,
   mockFlagged,
   onHome,
+  onOpenExamDateModal,
   onOpenExamSwitcher,
   onOpenProfile,
   onOpenLabs,
@@ -40,7 +42,7 @@ export function TopBar({
               onClick={onOpenLabs}
               aria-label="Open reference labs"
             >
-              <Flask size={15} weight="bold" />
+              <Flask size={14} weight="bold" />
               <span>Labs</span>
             </button>
             <button
@@ -51,7 +53,7 @@ export function TopBar({
               aria-label="Bookmark question"
               aria-pressed={mockFlagged}
             >
-              <BookmarkSimple size={15} weight={mockFlagged ? 'fill' : 'bold'} />
+              <BookmarkSimple size={14} weight={mockFlagged ? 'fill' : 'bold'} />
             </button>
             <button
               type="button"
@@ -81,12 +83,33 @@ export function TopBar({
         </button>
 
         <div className="topbar-right">
-          {offlineMode && (
-            <span className="topbar-offline-pill" id="topbar-offline-pill">
-              <WifiSlash size={13} weight="bold" />
-              <span>Offline</span>
-            </span>
+          {countdown ? (
+            <button
+              type="button"
+              className="countdown-pill"
+              id="topbar-countdown"
+              aria-label={`Exam countdown: ${countdown.compact}. Tap to change date`}
+              onClick={onOpenExamDateModal}
+            >
+              <Timer size={12} weight="bold" aria-hidden="true" />
+              <span className="tabular">
+                {countdown.compact}
+                {countdown.minsLabel && <span className="cd-mins"> {countdown.minsLabel}</span>}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="countdown-pill is-unset"
+              id="topbar-countdown"
+              aria-label="Set target exam date"
+              onClick={onOpenExamDateModal}
+            >
+              <CalendarPlus size={12} weight="bold" aria-hidden="true" />
+              <span>Set date</span>
+            </button>
           )}
+
           <button
             type="button"
             className="exam-switcher-pill"
@@ -102,11 +125,12 @@ export function TopBar({
               aria-hidden="true"
             />
             <span id="exam-switcher-label">{exam.shortName}</span>
-            <CaretDown size={13} weight="bold" aria-hidden="true" />
+            <CaretDown size={11} weight="bold" aria-hidden="true" />
           </button>
+
           <button
             type="button"
-            className="avatar-btn"
+            className={`avatar-btn ${isAccountActive ? 'active' : ''}`}
             id="btn-profile-settings"
             aria-label="Doctor profile and settings"
             onClick={onOpenProfile}
