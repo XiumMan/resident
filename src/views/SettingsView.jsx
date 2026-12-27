@@ -26,7 +26,7 @@ function formatShortDate(iso) {
 
 export function SettingsView({
   doctorName,
-  initials,
+  avatarSrc,
   exam,
   examDate,
   countdown,
@@ -68,8 +68,8 @@ export function SettingsView({
       {/* Top Profile Shortcut Card */}
       <div className="ios-group anim-stagger" style={{ '--d': '40ms' }}>
         <button type="button" className="ios-row" onClick={onOpenProfile} style={{ minHeight: 54 }}>
-          <span className="ios-avatar-lg" style={{ width: 38, height: 38, fontSize: 13 }}>
-            {initials}
+          <span className="ios-avatar-lg" style={{ width: 38, height: 38, borderRadius: 12 }}>
+            <img className="avatar-img" src={avatarSrc} alt={doctorName} />
           </span>
           <span className="ios-row-body">
             <span className="ios-row-title" style={{ display: 'block', fontSize: 14 }}>{doctorName}</span>

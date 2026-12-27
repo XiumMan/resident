@@ -156,10 +156,10 @@ export function TodayView({
         </button>
       </div>
 
-      {/* Single Vibrant Hero Squircle */}
+      {/* Single Calm Hero Squircle */}
       <div className="hero-card anim-stagger" style={{ '--d': '80ms' }}>
         <div className="hero-top">
-          <span className="hero-eyebrow">{exam.name} · {exam.subtitle}</span>
+          <span className="hero-eyebrow">Continue where you left off · {exam.shortName}</span>
           <span className="hero-pill-badge">{submittedCount}/{exam.questions.length}</span>
         </div>
         <h2 className="hero-title">{exam.continueTitle}</h2>

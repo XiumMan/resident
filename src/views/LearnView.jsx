@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Headphones, Pause, Play, Sparkle, VideoCamera } from '@phosphor-icons/react';
+import { BookmarkSimple, Headphones, Pause, Play, Sparkle, VideoCamera } from '@phosphor-icons/react';
 
 function formatMMSS(sec) {
   const clamped = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
 }
 
-export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, showToast }) {
+export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveChapterNote, showToast }) {
   const noteRefs = useRef({});
   const [isCompact, setIsCompact] = useState(false);
 
@@ -230,13 +230,25 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, showToa
           >
             <div className="note-section-head">
               <h3 className="note-section-title">{ch.title}</h3>
-              <button
-                type="button"
-                className="note-ts-btn"
-                onClick={() => jumpToChapter(ch, true)}
-              >
-                {ch.label}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="note-ts-btn"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 3, background: 'var(--surface-subtle)', color: 'var(--ink-secondary)' }}
+                  aria-label={`Save ${ch.title} to the Lab`}
+                  onClick={() => onSaveChapterNote?.(ch)}
+                >
+                  <BookmarkSimple size={11} weight="bold" />
+                  <span>Save</span>
+                </button>
+                <button
+                  type="button"
+                  className="note-ts-btn"
+                  onClick={() => jumpToChapter(ch, true)}
+                >
+                  {ch.label}
+                </button>
+              </div>
             </div>
             <p
               className="note-prose"

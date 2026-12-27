@@ -1,4 +1,5 @@
 import { ArrowRight, UsersThree } from '@phosphor-icons/react';
+import { AVATARS } from '../data/media.js';
 
 export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast }) {
   const hm = exam.heatmap;
@@ -30,18 +31,18 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
 
   return (
     <section aria-label="Mastery analytics and study pod">
-      <div className="screen-header-row">
+      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
         <div className="phead" style={{ marginBottom: 0 }}>
           <h1>Mastery</h1>
           <p>{exam.name} readiness &amp; weak spots</p>
         </div>
-        <span className="chip chip-correct mono">
+        <span className="chip chip-correct tabular">
           {exam.weeklyAccuracy > 0 ? `${exam.weeklyAccuracy}% Avg` : 'New Pack'}
         </span>
       </div>
 
-      <div className="section-label" style={{ marginTop: 4 }}>Discipline × Organ System</div>
-      <div className="card" style={{ padding: 12 }}>
+      <div className="section-label anim-stagger" style={{ marginTop: 4, '--d': '30ms' }}>Discipline × Organ System</div>
+      <div className="card anim-stagger" style={{ padding: 11, '--d': '45ms' }}>
         <table className="heatmap-table" aria-label="Mastery percentage by discipline and organ system">
           <thead>
             <tr>
@@ -78,11 +79,11 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
 
         <div
           className="card-subtle"
-          style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+          style={{ marginTop: 7, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700 }}>{selectedKey.replace('-', ' × ')}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>{selectedNote.weakest}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700 }}>{selectedKey.replace('-', ' × ')}</div>
+            <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 2 }}>{selectedNote.weakest}</div>
           </div>
           <button
             type="button"
@@ -90,13 +91,13 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
             onClick={() => onDrillQuestion(selectedNote.targetQ)}
           >
             <span>Drill {selectedNote.due}</span>
-            <ArrowRight size={13} weight="bold" />
+            <ArrowRight size={12} weight="bold" />
           </button>
         </div>
       </div>
 
-      <div className="section-label">Confidence vs. Accuracy</div>
-      <div className="quad-grid">
+      <div className="section-label anim-stagger" style={{ '--d': '75ms' }}>Confidence vs. Accuracy</div>
+      <div className="quad-grid anim-stagger" style={{ '--d': '90ms' }}>
         <div className="quad-cell danger">
           <div className="quad-count" style={{ color: 'var(--danger)' }}>{sureWrong}</div>
           <div className="quad-title">Confident + Wrong</div>
@@ -119,11 +120,11 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
         </div>
       </div>
 
-      <div className="section-label">Study Pod · {exam.pod.name}</div>
-      <div className="card">
+      <div className="section-label anim-stagger" style={{ '--d': '110ms' }}>Study Pod · {exam.pod.name}</div>
+      <div className="card anim-stagger" style={{ '--d': '120ms' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <UsersThree size={15} weight="bold" />
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <UsersThree size={14} weight="bold" />
             <span>Weekly goal: {exam.pod.weeklyGoal}</span>
           </span>
           <button
@@ -135,21 +136,26 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
           </button>
         </div>
 
-        {exam.pod.members.map((m) => (
-          <div key={m.name} className="pod-member">
-            <div className="pod-avatar">{m.initials}</div>
-            <div className="pod-info">
-              <div className="pod-name">{m.name}</div>
-              <div className="pod-status">{m.role} · {m.progress}</div>
-              <div className="progress-track" style={{ marginTop: 5, height: 4 }}>
-                <div className="progress-fill" style={{ width: `${m.pct}%` }} />
+        {exam.pod.members.map((m) => {
+          const avSrc = AVATARS[m.avatar || 'dr2'] || AVATARS.dr2;
+          return (
+            <div key={m.name} className="pod-member">
+              <div className="pod-avatar">
+                <img className="avatar-img" src={avSrc} alt={m.name} />
               </div>
+              <div className="pod-info">
+                <div className="pod-name">{m.name}</div>
+                <div className="pod-status">{m.role} · {m.progress}</div>
+                <div className="progress-track" style={{ marginTop: 4, height: 4 }}>
+                  <div className="progress-fill" style={{ width: `${m.pct}%` }} />
+                </div>
+              </div>
+              <span className="tabular" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
+                {m.pct}%
+              </span>
             </div>
-            <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              {m.pct}%
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

@@ -1,32 +1,30 @@
 export function LogoMark() {
   return (
     <>
-      <svg className="res-logo" viewBox="0 0 128 128" width="32" height="32" aria-hidden="true">
+      <svg className="res-logo" viewBox="0 0 128 128" width="29" height="29" aria-hidden="true">
         <defs>
-          <linearGradient id="lgTop" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2F5BFF" />
-            <stop offset="0.55" stopColor="#1FA2FF" />
-            <stop offset="1" stopColor="#00D9A3" />
+          <linearGradient id="resCircle" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#152847" />
+            <stop offset="1" stopColor="#244576" />
           </linearGradient>
         </defs>
-        <rect width="128" height="128" rx="34" fill="url(#lgTop)" />
+        <circle cx="64" cy="64" r="60" fill="url(#resCircle)" />
+        <circle cx="64" cy="64" r="58.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.15" strokeWidth="2" />
         <path
-          d="M42 96 V32 H66 A18 18 0 0 1 66 68 H42"
+          d="M 64 30 A 34 34 0 1 1 30 64"
           fill="none"
-          stroke="#fff"
-          strokeWidth="13"
+          stroke="#FFFFFF"
+          strokeWidth="9"
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
+        <circle cx="40" cy="40" r="7.5" fill="#F25573" />
         <path
-          d="M58 68 H70 L76 56 L85 94 L91 80 H98"
+          d="M 64 51 V 77 M 51 64 H 77"
           fill="none"
-          stroke="#FFD23F"
-          strokeWidth="7.5"
+          stroke="#FFFFFF"
+          strokeWidth="8.5"
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
-        <circle cx="100" cy="80" r="7" fill="#FFD23F" />
       </svg>
       <span className="wordmark">
         <span className="wordmark-the">the</span>

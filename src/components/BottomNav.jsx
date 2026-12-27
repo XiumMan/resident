@@ -1,16 +1,16 @@
 import {
+  Books,
   CheckSquareOffset,
   PlayCircle,
   SquaresFour,
   SunHorizon,
-  Timer,
 } from '@phosphor-icons/react';
 
 const NAV_ITEMS = [
   { id: 'today', label: 'Today', Icon: SunHorizon },
   { id: 'practice', label: 'Practice', Icon: CheckSquareOffset },
   { id: 'learn', label: 'Learn', Icon: PlayCircle },
-  { id: 'mocks', label: 'Mocks', Icon: Timer },
+  { id: 'lab', label: 'the Lab', Icon: Books },
   { id: 'mastery', label: 'Mastery', Icon: SquaresFour },
 ];
 

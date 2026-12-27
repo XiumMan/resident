@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   BookmarkSimple,
+  Books,
   Cards,
   CaretRight,
   GearSix,
@@ -11,27 +12,34 @@ import {
   UsersThree,
 } from '@phosphor-icons/react';
 import { EXAMS } from '../data/exams.js';
+import { AVATARS } from '../data/media.js';
+
+const AVATAR_KEYS = ['dr1', 'dr2', 'dr3', 'dr4'];
 
 export function ProfileView({
   doctorName,
   doctorRole,
   doctorHospital,
-  initials,
+  doctorAvatar,
   activeExamId,
   ownedExams,
   byExam,
   examDates,
+  labNotesCount,
+  ownedBooksCount,
   onSaveProfile,
   onBack,
   onOpenSettings,
   onSelectExam,
   onOpenExamSwitcher,
   onJumpTab,
+  onOpenMocksHub,
 }) {
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState(doctorName);
   const [roleInput, setRoleInput] = useState(doctorRole);
   const [hospitalInput, setHospitalInput] = useState(doctorHospital);
+  const [avatarPick, setAvatarPick] = useState(doctorAvatar);
 
   const activeExam = EXAMS[activeExamId];
   const activeState = byExam[activeExamId];
@@ -43,7 +51,6 @@ export function ProfileView({
   }, 0);
 
   const totalBookmarked = Object.values(activeState.flagged).filter(Boolean).length;
-  const totalPearls = Object.values(activeState.savedPearls).filter(Boolean).length;
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -53,6 +60,7 @@ export function ProfileView({
       name: cleanName,
       role: roleInput.trim() || 'Resident · Internal Medicine',
       hospital: hospitalInput.trim() || 'IGMH',
+      avatar: avatarPick,
     });
     setEditing(false);
   };
@@ -72,10 +80,12 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* Apple-ID style Doctor Card */}
-      <div className="ios-profile-hero anim-stagger" style={{ '--d': '40ms' }}>
+      {/* Apple-ID style Doctor Card with Real Photo Avatar */}
+      <div className="ios-profile-hero anim-stagger" style={{ '--d': '35ms' }}>
         <div className="ios-profile-row">
-          <div className="ios-avatar-lg">{initials}</div>
+          <div className="ios-avatar-lg">
+            <img className="avatar-img" src={AVATARS[doctorAvatar] || AVATARS.dr1} alt={doctorName} />
+          </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="ios-profile-name">{doctorName}</div>
             <div className="ios-profile-sub">{doctorRole} · {doctorHospital}</div>
@@ -88,6 +98,7 @@ export function ProfileView({
               setNameInput(doctorName);
               setRoleInput(doctorRole);
               setHospitalInput(doctorHospital);
+              setAvatarPick(doctorAvatar);
               setEditing((prev) => !prev);
             }}
           >
@@ -97,6 +108,20 @@ export function ProfileView({
 
         {editing && (
           <form className="ios-edit-form" onSubmit={handleSave}>
+            <div className="hub-group-label" style={{ margin: '0 0 2px' }}>Choose Avatar</div>
+            <div className="avatar-picker-row">
+              {AVATAR_KEYS.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`avatar-pick-btn ${avatarPick === key ? 'active' : ''}`}
+                  aria-label={`Select doctor portrait ${key}`}
+                  onClick={() => setAvatarPick(key)}
+                >
+                  <img className="avatar-img" src={AVATARS[key]} alt={`Doctor portrait ${key}`} />
+                </button>
+              ))}
+            </div>
             <input
               id="doctor-name-input"
               type="text"
@@ -130,7 +155,7 @@ export function ProfileView({
       </div>
 
       {/* Compact 3-Stat Strip */}
-      <div className="ios-mini-strip anim-stagger" style={{ '--d': '80ms' }}>
+      <div className="ios-mini-strip anim-stagger" style={{ '--d': '60ms' }}>
         <div className="ios-mini-stat">
           <strong>{activeExam.streakDays}d</strong>
           <span>Streak</span>
@@ -146,8 +171,8 @@ export function ProfileView({
       </div>
 
       {/* Group 1: My Exam Tracks */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '110ms' }}>My Exam Tracks</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '120ms' }}>
+      <div className="ios-section-title anim-stagger" style={{ '--d': '80ms' }}>My Exam Tracks</div>
+      <div className="ios-group anim-stagger" style={{ '--d': '90ms' }}>
         {ownedExams.map((id) => {
           const item = EXAMS[id];
           const es = byExam[id];
@@ -155,12 +180,7 @@ export function ProfileView({
           const isCurrent = id === activeExamId;
           const targetDate = examDates[id];
           return (
-            <button
-              key={id}
-              type="button"
-              className="ios-row"
-              onClick={() => onSelectExam(id)}
-            >
+            <button key={id} type="button" className="ios-row" onClick={() => onSelectExam(id)}>
               <span className="ios-icon" style={{ backgroundColor: item.accent }}>
                 <GraduationCap size={15} weight="fill" />
               </span>
@@ -171,11 +191,7 @@ export function ProfileView({
                 </span>
               </span>
               <span className="ios-row-trailing">
-                {isCurrent ? (
-                  <span className="chip chip-accent">Active</span>
-                ) : (
-                  <CaretRight size={14} weight="bold" />
-                )}
+                {isCurrent ? <span className="chip chip-accent">Active</span> : <CaretRight size={14} weight="bold" />}
               </span>
             </button>
           );
@@ -195,17 +211,29 @@ export function ProfileView({
       </div>
 
       {/* Group 2: Study Portfolio */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '85ms' }}>Study Portfolio</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '95ms' }}>
+      <div className="ios-section-title anim-stagger" style={{ '--d': '105ms' }}>Study Portfolio</div>
+      <div className="ios-group anim-stagger" style={{ '--d': '115ms' }}>
+        <button type="button" className="ios-row" onClick={() => onJumpTab('lab')}>
+          <span className="ios-icon bg-teal">
+            <Books size={15} weight="fill" />
+          </span>
+          <span className="ios-row-body">
+            <span className="ios-row-title">the Lab · Notes &amp; PDFs</span>
+          </span>
+          <span className="ios-row-trailing">
+            <span>{labNotesCount} notes · {ownedBooksCount} PDFs</span>
+            <CaretRight size={14} weight="bold" />
+          </span>
+        </button>
         <button type="button" className="ios-row" onClick={() => onJumpTab('today')}>
           <span className="ios-icon bg-amber">
             <Cards size={15} weight="fill" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Saved Recall Pearls</span>
+            <span className="ios-row-title">Rapid Recall Deck</span>
           </span>
           <span className="ios-row-trailing">
-            <span>{activeState.recallCards.length} due · {totalPearls} saved</span>
+            <span>{activeState.recallCards.length} due</span>
             <CaretRight size={14} weight="bold" />
           </span>
         </button>
@@ -221,7 +249,7 @@ export function ProfileView({
             <CaretRight size={14} weight="bold" />
           </span>
         </button>
-        <button type="button" className="ios-row" onClick={() => onJumpTab('mocks')}>
+        <button type="button" className="ios-row" onClick={onOpenMocksHub}>
           <span className="ios-icon bg-blue">
             <Timer size={15} weight="fill" />
           </span>
@@ -248,8 +276,8 @@ export function ProfileView({
       </div>
 
       {/* Group 3: Preferences */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '115ms' }}>Preferences</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '125ms' }}>
+      <div className="ios-section-title anim-stagger" style={{ '--d': '125ms' }}>Preferences</div>
+      <div className="ios-group anim-stagger" style={{ '--d': '135ms' }}>
         <button type="button" className="ios-row" onClick={onOpenSettings}>
           <span className="ios-icon bg-slate">
             <GearSix size={15} weight="fill" />

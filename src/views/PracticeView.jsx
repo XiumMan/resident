@@ -16,6 +16,7 @@ import {
   ThumbsUp,
 } from '@phosphor-icons/react';
 import { EcgSvg } from '../components/EcgSvg.jsx';
+import { AVATARS } from '../data/media.js';
 
 function formatMMSS(sec) {
   const clamped = Math.max(0, Math.floor(sec));
@@ -27,7 +28,9 @@ export function PracticeView({
   es,
   theme,
   doctorName,
+  doctorAvatar,
   onUpdateExamState,
+  onBackToHub,
   onOpenLabs,
   onOpenReader,
   onOpenMedia,
@@ -122,6 +125,7 @@ export function PracticeView({
           {
             id: `user-${Date.now()}`,
             author: doctorName,
+            avatar: doctorAvatar,
             badge: exam.shortName,
             time: 'just now',
             text,
@@ -136,19 +140,30 @@ export function PracticeView({
 
   return (
     <section aria-label="Practice question bank">
-      {/* Sticky Frosted Sub-Toolbar */}
+      {/* Sticky Frosted Sub-Toolbar with Back to Menu */}
       <div className="q-topbar">
         <div className="q-meta">
-          <span className="mono">Q {es.currentQIndex + 1}/{exam.questions.length}</span>
+          <button
+            type="button"
+            id="btn-practice-menu"
+            className="btn-icon"
+            style={{ padding: '0 7px', minWidth: 'auto', height: 26, fontSize: 11.5 }}
+            onClick={onBackToHub}
+            aria-label="Back to Practice and Mocks menu"
+          >
+            <ArrowLeft size={13} weight="bold" />
+            <span>Menu</span>
+          </button>
+          <span className="tabular">Q {es.currentQIndex + 1}/{exam.questions.length}</span>
           <span className="q-timer" id="practice-timer">{formatMMSS(es.qElapsedSec)}</span>
         </div>
         <div className="q-actions">
           <button type="button" className="btn-icon" id="btn-open-labs" onClick={onOpenLabs} aria-label="Reference lab values">
-            <Flask size={15} weight="bold" />
+            <Flask size={14} weight="bold" />
             <span>Labs</span>
           </button>
           <button type="button" className="btn-icon" id="btn-reader-prefs" onClick={onOpenReader} aria-label="Text size and theme">
-            <TextAa size={16} weight="bold" />
+            <TextAa size={15} weight="bold" />
           </button>
           <button
             type="button"
@@ -164,7 +179,7 @@ export function PracticeView({
               showToast(isFlagged ? 'Removed bookmark' : 'Bookmarked for review');
             }}
           >
-            <BookmarkSimple size={16} weight={isFlagged ? 'fill' : 'bold'} />
+            <BookmarkSimple size={15} weight={isFlagged ? 'fill' : 'bold'} />
           </button>
         </div>
       </div>
@@ -185,7 +200,7 @@ export function PracticeView({
             showToast(es.highlightMode ? 'Highlight mode off' : 'Tap any phrase in stem to highlight');
           }}
         >
-          <Highlighter size={13} weight="bold" />
+          <Highlighter size={12} weight="bold" />
           <span>{es.highlightMode ? 'Highlighting' : 'Highlight'}</span>
         </button>
       </div>
@@ -233,7 +248,7 @@ export function PracticeView({
             <div className="media-caption-bar">
               <span>{q.media.title}</span>
               <span className="media-expand-tag">
-                <MagnifyingGlassPlus size={14} weight="bold" />
+                <MagnifyingGlassPlus size={13} weight="bold" />
                 <span>Inspect</span>
               </span>
             </div>
@@ -308,7 +323,7 @@ export function PracticeView({
                   aria-label={`Strike out option ${opt.id}`}
                   onClick={() => toggleStrike(opt.id)}
                 >
-                  <TextStrikethrough size={15} weight="bold" />
+                  <TextStrikethrough size={14} weight="bold" />
                 </button>
               )}
             </div>
@@ -316,7 +331,6 @@ export function PracticeView({
         })}
       </div>
 
-      {/* Confidence Strip */}
       {!isSubmitted && (
         <div className="confidence-strip">
           <span className="confidence-label">Confidence</span>
@@ -344,7 +358,6 @@ export function PracticeView({
         </div>
       )}
 
-      {/* Inline Action Row (cleanly clears floating pill navbar) */}
       <div className="inline-action-row">
         <button
           type="button"
@@ -353,13 +366,13 @@ export function PracticeView({
           aria-label="Previous case"
           onClick={() => goIndex(es.currentQIndex - 1)}
         >
-          <ArrowLeft size={15} weight="bold" />
+          <ArrowLeft size={14} weight="bold" />
         </button>
 
         {isSubmitted ? (
           <>
             <button type="button" className="btn-secondary" onClick={() => onOpenPeekStem(q)}>
-              <Eye size={14} weight="bold" />
+              <Eye size={13} weight="bold" />
               <span>Peek Stem</span>
             </button>
             <button
@@ -371,7 +384,7 @@ export function PracticeView({
               }}
             >
               <span>{es.currentQIndex < exam.questions.length - 1 ? 'Next Case' : 'View Mastery'}</span>
-              <ArrowRight size={14} weight="bold" />
+              <ArrowRight size={13} weight="bold" />
             </button>
           </>
         ) : (
@@ -393,9 +406,7 @@ export function PracticeView({
           <div className={`obj-banner ${isCorrect ? 'is-correct' : 'is-wrong'}`}>
             <div className="obj-status">
               <span>{isCorrect ? 'Correct Answer' : `Incorrect · You picked ${pickedId}`}</span>
-              {!isCorrect && conf === 'sure' && (
-                <span className="chip chip-danger">Blind Spot</span>
-              )}
+              {!isCorrect && conf === 'sure' && <span className="chip chip-danger">Blind Spot</span>}
             </div>
             <p className="obj-text">{q.objective}</p>
           </div>
@@ -415,16 +426,12 @@ export function PracticeView({
 
           <div className="remedy-actions">
             <button type="button" className="btn-primary btn-sm" onClick={() => onOpenConcept(q)}>
-              <Play size={13} weight="fill" />
+              <Play size={12} weight="fill" />
               <span>Note &amp; {q.linkedChapter.timestampLabel}</span>
             </button>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => onSavePearl(q)}
-            >
-              {isSaved ? <Check size={13} weight="bold" /> : <Plus size={13} weight="bold" />}
-              <span>{isSaved ? 'Saved to Recall' : 'Save Pearl'}</span>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => onSavePearl(q)}>
+              {isSaved ? <Check size={12} weight="bold" /> : <Plus size={12} weight="bold" />}
+              <span>{isSaved ? 'Saved to Lab' : 'Save to Lab'}</span>
             </button>
           </div>
 
@@ -459,12 +466,16 @@ export function PracticeView({
             </div>
             {allComments.map((c) => {
               const voted = !!es.votedComments[c.id];
+              const avSrc = AVATARS[c.avatar || 'dr2'] || AVATARS.dr2;
               return (
                 <div key={c.id} className="comment-item">
                   <div className="comment-head">
                     <div className="comment-author">
+                      <span className="comment-avatar">
+                        <img className="avatar-img" src={avSrc} alt={c.author} />
+                      </span>
                       <span>{c.author}</span>
-                      <span className="chip chip-accent" style={{ height: 20, fontSize: 10 }}>{c.badge}</span>
+                      <span className="chip chip-accent" style={{ height: 19, fontSize: 9.5 }}>{c.badge}</span>
                     </div>
                     <button
                       type="button"
@@ -476,7 +487,7 @@ export function PracticeView({
                         }))
                       }
                     >
-                      <ThumbsUp size={12} weight={voted ? 'fill' : 'regular'} />
+                      <ThumbsUp size={11} weight={voted ? 'fill' : 'regular'} />
                       <span>{c.votes + (voted ? 1 : 0)}</span>
                     </button>
                   </div>
@@ -494,7 +505,7 @@ export function PracticeView({
                 aria-label="Add clinical note"
               />
               <button type="submit" className="btn-secondary btn-sm" aria-label="Post note">
-                <PaperPlaneTilt size={14} weight="bold" />
+                <PaperPlaneTilt size={13} weight="bold" />
               </button>
             </form>
           </div>

@@ -10,7 +10,8 @@ function formatMMSS(sec) {
 
 export function TopBar({
   exam,
-  initials,
+  doctorName,
+  avatarSrc,
   countdown,
   isAccountActive,
   isMockSim,
@@ -135,7 +136,7 @@ export function TopBar({
             aria-label="Doctor profile and settings"
             onClick={onOpenProfile}
           >
-            {initials}
+            <img className="avatar-img" src={avatarSrc} alt={doctorName} />
           </button>
         </div>
       </div>

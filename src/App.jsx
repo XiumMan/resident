@@ -8,15 +8,19 @@ import { MediaViewer } from './components/MediaViewer.jsx';
 import { ReaderSheet } from './components/ReaderSheet.jsx';
 import { TopBar } from './components/TopBar.jsx';
 import { EXAMS, GLOSSARY } from './data/exams.js';
+import { INITIAL_LAB_NOTES, LAB_BOOKS } from './data/labData.js';
+import { AVATARS } from './data/media.js';
+import { LabView } from './views/LabView.jsx';
 import { LearnView } from './views/LearnView.jsx';
 import { MasteryView } from './views/MasteryView.jsx';
 import { MocksView } from './views/MocksView.jsx';
+import { PracticeHubView } from './views/PracticeHubView.jsx';
 import { PracticeView } from './views/PracticeView.jsx';
 import { ProfileView } from './views/ProfileView.jsx';
 import { SettingsView } from './views/SettingsView.jsx';
 import { TodayView } from './views/TodayView.jsx';
 
-const STORAGE_KEY = 'resident_app_v4';
+const STORAGE_KEY = 'resident_app_v5';
 
 function loadPrefs() {
   try {
@@ -26,19 +30,6 @@ function loadPrefs() {
   } catch {
     return {};
   }
-}
-
-function getDoctorInitials(name) {
-  const cleaned = String(name || 'Dr. Ahmed').trim();
-  const withoutTitle = cleaned.replace(/^(dr\.?|prof\.?)\s+/i, '').trim();
-  const parts = withoutTitle.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-  if (/^(dr\.?)\s+/i.test(cleaned) && parts.length === 1) {
-    return ('D' + parts[0][0]).toUpperCase();
-  }
-  return (withoutTitle.slice(0, 2) || 'DR').toUpperCase();
 }
 
 function computeCountdown(isoDate, nowMs) {
@@ -102,7 +93,7 @@ function createInitialExamState(examId) {
     buzzMode: false,
     inlineCheckPicked: null,
 
-    mockView: 'forensics', // 'forensics' | 'sim' | 'sim-result'
+    mockView: 'forensics',
     mockIndex: 0,
     mockAnswers: {},
     mockInitialAnswer: {},
@@ -123,12 +114,17 @@ function createAllExamStates() {
   return map;
 }
 
+const DEFAULT_OWNED_BOOKS = LAB_BOOKS.filter((b) => b.owned).map((b) => b.id);
+
 export function App() {
   const saved = useRef(loadPrefs()).current;
 
   const [doctorName, setDoctorName] = useState(saved.doctorName || 'Dr. Ahmed');
   const [doctorRole, setDoctorRole] = useState(saved.doctorRole || 'Resident · Internal Medicine');
   const [doctorHospital, setDoctorHospital] = useState(saved.doctorHospital || 'IGMH');
+  const [doctorAvatar, setDoctorAvatar] = useState(
+    saved.doctorAvatar && AVATARS[saved.doctorAvatar] ? saved.doctorAvatar : 'dr1'
+  );
 
   const [ownedExams, setOwnedExams] = useState(
     Array.isArray(saved.ownedExams) && saved.ownedExams.length > 0
@@ -138,7 +134,6 @@ export function App() {
   const [activeExamId, setActiveExamId] = useState(
     saved.activeExam && EXAMS[saved.activeExam] ? saved.activeExam : 'fcps1'
   );
-  // Warm Paper is ALWAYS the default theme
   const [theme, setTheme] = useState(saved.theme || 'paper');
   const [offlineMode, setOfflineMode] = useState(Boolean(saved.offlineMode));
   const [reminderOn, setReminderOn] = useState(saved.reminderOn !== false);
@@ -149,14 +144,26 @@ export function App() {
   const [examModalOpen, setExamModalOpen] = useState(!saved.examModalCompleted);
   const [isInitialModal, setIsInitialModal] = useState(!saved.examModalCompleted);
 
+  const [labNotes, setLabNotes] = useState(
+    Array.isArray(saved.labNotes) ? saved.labNotes : INITIAL_LAB_NOTES
+  );
+  const [ownedBookIds, setOwnedBookIds] = useState(
+    Array.isArray(saved.ownedBookIds) && saved.ownedBookIds.length > 0
+      ? saved.ownedBookIds
+      : DEFAULT_OWNED_BOOKS
+  );
+
   const [labUnit, setLabUnit] = useState(
     EXAMS[saved.activeExam && EXAMS[saved.activeExam] ? saved.activeExam : 'fcps1'].defaultLabUnit
   );
 
   const [activeTab, setActiveTab] = useState('today');
   const [lastMainTab, setLastMainTab] = useState('today');
+  const [practiceStage, setPracticeStage] = useState('hub'); // 'hub' | 'question' | 'mock-sim'
+  const [hubSection, setHubSection] = useState('practice'); // 'practice' | 'mocks'
+
   const [byExam, setByExam] = useState(createAllExamStates);
-  const [sheet, setSheet] = useState(null); // { type, payload }
+  const [sheet, setSheet] = useState(null);
   const [viewerMedia, setViewerMedia] = useState(null);
   const [toast, setToast] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -166,14 +173,14 @@ export function App() {
   const es = byExam[activeExamId];
   const dailyGoal = dailyGoals[activeExamId] || exam.dailyGoal;
   const countdown = computeCountdown(examDates[activeExamId], nowMs);
-  const isMockSim = activeTab === 'mocks' && es.mockView === 'sim';
+  const isMockSim = activeTab === 'practice' && practiceStage === 'mock-sim';
   const isAccountActive = activeTab === 'profile' || activeTab === 'settings';
   const currentMockQ = exam.questions[es.mockIndex] || exam.questions[0];
   const mockRemainingSec = es.mockEndTimeMs
     ? Math.max(0, Math.round((es.mockEndTimeMs - nowMs) / 1000))
     : 0;
+  const activeAvatarSrc = AVATARS[doctorAvatar] || AVATARS.dr1;
 
-  // Apply theme & stem size tokens
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -189,7 +196,6 @@ export function App() {
     document.documentElement.style.setProperty('--stem-size', `${stemSize}px`);
   }, [stemSize]);
 
-  // Persist user preferences
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -198,6 +204,7 @@ export function App() {
           doctorName,
           doctorRole,
           doctorHospital,
+          doctorAvatar,
           activeExam: activeExamId,
           ownedExams,
           theme,
@@ -207,6 +214,8 @@ export function App() {
           dailyGoals,
           examDates,
           examModalCompleted,
+          labNotes,
+          ownedBookIds,
         })
       );
     } catch {
@@ -216,6 +225,7 @@ export function App() {
     doctorName,
     doctorRole,
     doctorHospital,
+    doctorAvatar,
     activeExamId,
     ownedExams,
     theme,
@@ -225,9 +235,10 @@ export function App() {
     dailyGoals,
     examDates,
     examModalCompleted,
+    labNotes,
+    ownedBookIds,
   ]);
 
-  // Lock body scroll when modal sheet, exam modal, or media viewer is open
   useEffect(() => {
     document.body.style.overflow = sheet || viewerMedia || examModalOpen ? 'hidden' : '';
     return () => {
@@ -235,7 +246,6 @@ export function App() {
     };
   }, [sheet, viewerMedia, examModalOpen]);
 
-  // Escape closes overlays
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -267,13 +277,12 @@ export function App() {
     [activeExamId]
   );
 
-  // Live 1-second timer for Practice, Learn video, Mock countdown, and TopBar exam countdown
   useEffect(() => {
     const timer = setInterval(() => {
       const currentNow = Date.now();
       setNowMs(currentNow);
 
-      if (activeTab === 'practice') {
+      if (activeTab === 'practice' && practiceStage === 'question') {
         const curQ = exam.questions[es.currentQIndex] || exam.questions[0];
         if (!es.submitted[curQ.id]) {
           updateExamState((prev) => ({ ...prev, qElapsedSec: prev.qElapsedSec + 1 }));
@@ -297,15 +306,21 @@ export function App() {
         const rem = Math.max(0, Math.round((es.mockEndTimeMs - currentNow) / 1000));
         if (rem === 0) {
           updateExamState((prev) => ({ ...prev, mockView: 'sim-result', mockEndTimeMs: null }));
+          setPracticeStage('hub');
+          setHubSection('mocks');
         }
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [activeTab, exam, es.currentQIndex, es.submitted, es.videoPlaying, es.mockEndTimeMs, isMockSim, updateExamState]);
+  }, [activeTab, practiceStage, exam, es.currentQIndex, es.submitted, es.videoPlaying, es.mockEndTimeMs, isMockSim, updateExamState]);
 
   const switchTab = (tab) => {
     if (tab !== 'learn' && es.videoPlaying) {
       updateExamState((prev) => ({ ...prev, videoPlaying: false }));
+    }
+    if (tab === 'practice') {
+      // Never load a question automatically — always open the Practice & Mocks Hub menu
+      setPracticeStage('hub');
     }
     if (tab !== 'profile' && tab !== 'settings') {
       setLastMainTab(tab);
@@ -315,12 +330,21 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const launchPracticeQuestion = (idx) => {
+    updateExamState((prev) => ({ ...prev, currentQIndex: idx, qElapsedSec: 0 }));
+    setPracticeStage('question');
+    setLastMainTab('practice');
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   const selectExam = (examId) => {
     if (es.videoPlaying) {
       updateExamState((prev) => ({ ...prev, videoPlaying: false }));
     }
     setActiveExamId(examId);
     setLabUnit(EXAMS[examId].defaultLabUnit);
+    setPracticeStage('hub');
     setSheet(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
     showToast(`Switched to ${EXAMS[examId].name}`);
@@ -330,9 +354,11 @@ export function App() {
     setOwnedExams((prev) => (prev.includes(examId) ? prev : [...prev, examId]));
     setActiveExamId(examId);
     setLabUnit(EXAMS[examId].defaultLabUnit);
-    setSheet(null);
+    setPracticeStage('hub');
+    setHubSection('practice');
     setLastMainTab('practice');
     setActiveTab('practice');
+    setSheet(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
     showToast(`Unlocked ${EXAMS[examId].name} — ready to practice`);
   };
@@ -368,19 +394,62 @@ export function App() {
       mockChangedFromCorrect: 0,
       mockEndTimeMs: Date.now() + 6 * 60 * 1000,
     }));
-    setLastMainTab('mocks');
-    setActiveTab('mocks');
+    setHubSection('mocks');
+    setPracticeStage('mock-sim');
+    setLastMainTab('practice');
+    setActiveTab('practice');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const finishMockSimulation = () => {
     updateExamState((prev) => ({ ...prev, mockView: 'sim-result', mockEndTimeMs: null }));
+    setHubSection('mocks');
+    setPracticeStage('hub');
     window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleSaveLabNote = (noteInput) => {
+    if (noteInput.id) {
+      setLabNotes((prev) =>
+        prev.map((n) =>
+          n.id === noteInput.id
+            ? { ...n, title: noteInput.title.trim(), tag: noteInput.tag.trim() || 'Personal Note', body: noteInput.body, updatedAt: 'Just now' }
+            : n
+        )
+      );
+      return;
+    }
+    setLabNotes((prev) => [
+      {
+        id: `note-${Date.now()}`,
+        title: noteInput.title.trim(),
+        tag: noteInput.tag?.trim() || 'Personal Note',
+        source: noteInput.source || 'the Lab',
+        updatedAt: 'Just now',
+        pinned: false,
+        body: noteInput.body || '',
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleTogglePinNote = (id) => {
+    setLabNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)));
+  };
+
+  const handleDeleteNote = (id) => {
+    setLabNotes((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleBuyBook = (bookId) => {
+    setOwnedBookIds((prev) => (prev.includes(bookId) ? prev : [...prev, bookId]));
+    const book = LAB_BOOKS.find((b) => b.id === bookId);
+    showToast(`Added "${book?.title || 'Book'}" to My PDFs`);
   };
 
   const handleSavePearl = (q) => {
     if (es.savedPearls[q.id]) {
-      showToast('Already in your Rapid Recall deck');
+      showToast('Already saved to Recall & the Lab');
       return;
     }
     updateExamState((prev) => ({
@@ -390,7 +459,24 @@ export function App() {
       recallIndex: 0,
       recallFlipped: false,
     }));
-    showToast('Saved pearl to Today → Rapid Recall');
+    handleSaveLabNote({
+      title: q.pearl.q,
+      tag: q.pearl.tag,
+      source: `${exam.shortName} · Practice`,
+      body: q.pearl.a,
+    });
+    showToast('Saved to Rapid Recall & the Lab Notes');
+  };
+
+  const handleSaveChapterNote = (ch) => {
+    const plain = ch.html.replace(/<[^>]+>/g, '');
+    handleSaveLabNote({
+      title: ch.title,
+      tag: `${exam.shortName} · Lecture`,
+      source: `Learn · ${ch.label}`,
+      body: plain,
+    });
+    showToast('Chapter saved to the Lab → Notes');
   };
 
   const renderSheet = () => {
@@ -518,7 +604,8 @@ export function App() {
     <>
       <TopBar
         exam={exam}
-        initials={getDoctorInitials(doctorName)}
+        doctorName={doctorName}
+        avatarSrc={activeAvatarSrc}
         countdown={countdown}
         isAccountActive={isAccountActive}
         isMockSim={isMockSim}
@@ -550,10 +637,7 @@ export function App() {
             dailyGoal={dailyGoal}
             countdown={countdown}
             offlineMode={offlineMode}
-            onStartPractice={(idx) => {
-              updateExamState((prev) => ({ ...prev, currentQIndex: idx, qElapsedSec: 0 }));
-              switchTab('practice');
-            }}
+            onStartPractice={launchPracticeQuestion}
             onOpenLearn={() => switchTab('learn')}
             onStartMock={startMockSimulation}
             onFlipRecall={() => updateExamState((prev) => ({ ...prev, recallFlipped: true }))}
@@ -574,13 +658,32 @@ export function App() {
           />
         )}
 
-        {activeTab === 'practice' && (
+        {activeTab === 'practice' && practiceStage === 'hub' && (
+          <PracticeHubView
+            exam={exam}
+            es={es}
+            dailyGoal={dailyGoal}
+            hubSection={hubSection}
+            onChangeHubSection={setHubSection}
+            onLaunchPractice={launchPracticeQuestion}
+            onLaunchMockSim={startMockSimulation}
+            onOpenLabs={() => setSheet({ type: 'labs' })}
+          />
+        )}
+
+        {activeTab === 'practice' && practiceStage === 'question' && (
           <PracticeView
             exam={exam}
             es={es}
             theme={theme}
             doctorName={doctorName}
+            doctorAvatar={doctorAvatar}
             onUpdateExamState={updateExamState}
+            onBackToHub={() => {
+              setPracticeStage('hub');
+              setHubSection('practice');
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
             onOpenLabs={() => setSheet({ type: 'labs' })}
             onOpenReader={() => setSheet({ type: 'reader' })}
             onOpenMedia={(media) => setViewerMedia(media)}
@@ -592,23 +695,36 @@ export function App() {
           />
         )}
 
+        {activeTab === 'practice' && practiceStage === 'mock-sim' && (
+          <MocksView
+            exam={exam}
+            es={es}
+            onFinishMock={finishMockSimulation}
+            onUpdateExamState={updateExamState}
+          />
+        )}
+
         {activeTab === 'learn' && (
           <LearnView
             exam={exam}
             es={es}
             onUpdateExamState={updateExamState}
             onOpenGlossary={(term) => setSheet({ type: 'glossary', payload: term })}
+            onSaveChapterNote={handleSaveChapterNote}
             showToast={showToast}
           />
         )}
 
-        {activeTab === 'mocks' && (
-          <MocksView
-            exam={exam}
-            es={es}
-            onStartMock={startMockSimulation}
-            onFinishMock={finishMockSimulation}
-            onUpdateExamState={updateExamState}
+        {activeTab === 'lab' && (
+          <LabView
+            notes={labNotes}
+            ownedBookIds={ownedBookIds}
+            onSaveNote={handleSaveLabNote}
+            onTogglePinNote={handleTogglePinNote}
+            onDeleteNote={handleDeleteNote}
+            onBuyBook={handleBuyBook}
+            onOpenRefLabs={() => setSheet({ type: 'labs' })}
+            showToast={showToast}
           />
         )}
 
@@ -619,12 +735,7 @@ export function App() {
             onSelectCell={(key) => updateExamState((prev) => ({ ...prev, selectedHmCell: key }))}
             onDrillQuestion={(targetQ) => {
               const idx = exam.questions.findIndex((q) => q.id === targetQ);
-              updateExamState((prev) => ({
-                ...prev,
-                currentQIndex: idx >= 0 ? idx : 0,
-                qElapsedSec: 0,
-              }));
-              switchTab('practice');
+              launchPracticeQuestion(idx >= 0 ? idx : 0);
             }}
             showToast={showToast}
           />
@@ -635,15 +746,18 @@ export function App() {
             doctorName={doctorName}
             doctorRole={doctorRole}
             doctorHospital={doctorHospital}
-            initials={getDoctorInitials(doctorName)}
+            doctorAvatar={doctorAvatar}
             activeExamId={activeExamId}
             ownedExams={ownedExams}
             byExam={byExam}
             examDates={examDates}
-            onSaveProfile={({ name, role, hospital }) => {
+            labNotesCount={labNotes.length}
+            ownedBooksCount={ownedBookIds.length}
+            onSaveProfile={({ name, role, hospital, avatar }) => {
               setDoctorName(name);
               setDoctorRole(role);
               setDoctorHospital(hospital);
+              if (avatar) setDoctorAvatar(avatar);
               showToast(`Profile updated for ${name}`);
             }}
             onBack={() => switchTab(lastMainTab)}
@@ -651,13 +765,20 @@ export function App() {
             onSelectExam={selectExam}
             onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
             onJumpTab={(t) => switchTab(t)}
+            onOpenMocksHub={() => {
+              setHubSection('mocks');
+              setPracticeStage('hub');
+              setLastMainTab('practice');
+              setActiveTab('practice');
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
           />
         )}
 
         {activeTab === 'settings' && (
           <SettingsView
             doctorName={doctorName}
-            initials={getDoctorInitials(doctorName)}
+            avatarSrc={activeAvatarSrc}
             exam={exam}
             examDate={examDates[activeExamId]}
             countdown={countdown}

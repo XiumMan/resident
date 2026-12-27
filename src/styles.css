@@ -22,7 +22,7 @@
   --mint: #00BA8B;
   --sun: #F6BC2F;
   --coral: #F25573;
-  --grad-hero: linear-gradient(135deg, #2452E8 0%, #1C8DF8 58%, #07B992 100%);
+  --grad-hero: linear-gradient(140deg, #172B4D 0%, #234370 100%);
 
   /* Warm Paper Default Theme — whisper-subtle background mesh */
   --bg: #FAF6EE;
@@ -67,7 +67,7 @@
   --highlight-ink: #1F1912;
 
   --shadow-card: 0 8px 22px -14px rgba(52, 38, 22, 0.16), 0 1px 2px rgba(52, 38, 22, 0.04);
-  --shadow-hero: 0 14px 28px -12px rgba(36, 82, 232, 0.32), 0 2px 6px rgba(32, 26, 18, 0.07);
+  --shadow-hero: 0 14px 28px -12px rgba(23, 43, 77, 0.34), 0 2px 6px rgba(23, 43, 77, 0.08);
   --shadow-nav: 0 12px 28px -8px rgba(42, 32, 20, 0.18), 0 2px 6px rgba(42, 32, 20, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.90);
   --shadow-sheet: 0 -12px 38px rgba(32, 24, 14, 0.16);
   --exam-header-bg: rgba(26, 38, 66, 0.92);
@@ -218,7 +218,23 @@
   .mini-video-thumb,
   .activity-card,
   .blindspot-link,
-  .toggle-row {
+  .toggle-row,
+  .avatar-btn,
+  .ios-avatar-lg,
+  .pod-avatar,
+  .comment-avatar,
+  .avatar-pick-btn,
+  .lab-tabs,
+  .lab-tab,
+  .book-card,
+  .book-thumb,
+  .author-store-banner,
+  .note-card,
+  .article-card,
+  .rx-card,
+  .pdf-page-box,
+  .hub-card,
+  .topic-drill-row {
     corner-shape: squircle;
   }
 }
@@ -391,7 +407,8 @@ textarea:focus-visible {
 .res-logo {
   display: block;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 6px rgba(36, 82, 232, 0.22));
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 6px rgba(23, 43, 77, 0.22));
 }
 
 .wordmark {
@@ -551,18 +568,17 @@ textarea:focus-visible {
 .avatar-btn {
   width: 30px;
   height: 30px;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--line);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--glass-edge);
+  box-shadow: 0 2px 6px rgba(23, 35, 58, 0.10);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 .avatar-btn:active {
@@ -570,9 +586,7 @@ textarea:focus-visible {
 }
 
 .avatar-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 /* Exam Mode Topbar Controls */
@@ -1032,9 +1046,7 @@ button.stat-card:active {
   padding: 14px 15px;
   color: #FFFFFF;
   background:
-    radial-gradient(220px 160px at 100% 0%, rgba(255, 255, 255, 0.22), transparent 70%),
-    radial-gradient(200px 140px at 0% 100%, rgba(246, 188, 47, 0.24), transparent 70%),
-    var(--grad-hero);
+    radial-gradient(240px 160px at 100% 0%, rgba(255, 255, 255, 0.09), transparent 70%), var(--grad-hero);
   box-shadow: var(--shadow-hero);
   margin-bottom: 11px;
 }
@@ -1086,7 +1098,7 @@ button.stat-card:active {
 .hero-progress-fill {
   height: 100%;
   border-radius: var(--r-pill);
-  background: var(--sun);
+  background: #FFFFFF;
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1106,7 +1118,7 @@ button.stat-card:active {
   padding: 0 13px;
   border-radius: var(--r-pill);
   background: #FFFFFF;
-  color: #1A42E0;
+  color: #172B4D;
   font-size: 12px;
   font-weight: 800;
   box-shadow: 0 5px 12px rgba(10, 24, 68, 0.16);
@@ -2329,7 +2341,7 @@ button.stat-card:active {
 
 .pod-member { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pod-member:last-child { border-bottom: none; padding-bottom: 0; }
-.pod-avatar { width: 29px; height: 29px; border-radius: var(--r-pill); background: var(--grad-hero); color: #FFFFFF; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pod-avatar { width: 30px; height: 30px; border-radius: 10px; overflow: hidden; background: var(--surface-subtle); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pod-info { flex: 1; min-width: 0; }
 .pod-name { font-size: 12px; font-weight: 700; color: var(--ink); }
 .pod-status { font-size: 10.5px; color: var(--ink-muted); }
@@ -2367,16 +2379,15 @@ button.stat-card:active {
 .ios-avatar-lg {
   width: 46px;
   height: 46px;
-  border-radius: var(--r-pill);
-  background: var(--grad-hero);
-  color: #FFFFFF;
-  font-size: 15px;
-  font-weight: 800;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--glass-edge);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 6px 14px -6px rgba(36, 82, 232, 0.36);
+  box-shadow: 0 6px 14px -6px rgba(23, 43, 77, 0.24);
 }
 
 .ios-profile-name {
@@ -2880,3 +2891,364 @@ button.ios-row:active {
 }
 
 [data-theme="night"] .toast { background: #EDF2FF; color: #0F172E; }
+
+/* =====================================================================
+   PHOTOGRAPHIC SQUIRCLE AVATARS
+   ===================================================================== */
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.comment-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.avatar-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-pick-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  background: var(--surface-subtle);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.avatar-pick-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.avatar-pick-btn:active {
+  transform: scale(0.94);
+}
+
+/* =====================================================================
+   PRACTICE & MOCKS HUB
+   ===================================================================== */
+.hub-card {
+  background: var(--glass-card);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--sq-lg);
+  padding: 13px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 10px;
+}
+
+.hub-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin: 10px 0 6px;
+}
+
+.hub-group-label:first-child {
+  margin-top: 0;
+}
+
+.topic-drill-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--sq-md);
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.topic-drill-row + .topic-drill-row {
+  margin-top: 7px;
+}
+
+.topic-drill-row:hover {
+  border-color: var(--stroke);
+}
+
+.topic-drill-row:active {
+  transform: scale(0.985);
+}
+
+.topic-drill-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.28;
+}
+
+.topic-drill-meta {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* =====================================================================
+   THE LAB — LIBRARY, 3-PER-ROW BOOKS, NOTES, ARTICLES & RX
+   ===================================================================== */
+.lab-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--sq-md);
+  background: var(--surface-subtle);
+  margin-bottom: 11px;
+}
+
+.lab-tab {
+  height: 29px;
+  border-radius: var(--sq-sm);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.lab-tab.active {
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(24, 18, 10, 0.08);
+}
+
+[data-theme='night'] .lab-tab.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Strictly 3 books per row on mobile and desktop */
+.books-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.book-card {
+  background: var(--glass-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--sq-md);
+  padding: 6px;
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.book-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--stroke);
+}
+
+.book-card:active {
+  transform: scale(0.97);
+}
+
+.book-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--sq-sm);
+  overflow: hidden;
+  background: #172B4D;
+  margin-bottom: 6px;
+}
+
+.book-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.book-badge.pdf {
+  background: rgba(10, 148, 104, 0.90);
+  color: #FFFFFF;
+}
+
+.book-badge.price {
+  background: rgba(23, 43, 77, 0.88);
+  color: #FFFFFF;
+}
+
+.book-title {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.26;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 28px;
+}
+
+.book-author {
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.author-store-banner {
+  background: var(--glass-card-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--sq-lg);
+  padding: 12px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+  margin-top: 4px;
+}
+
+.note-card,
+.article-card,
+.rx-card {
+  width: 100%;
+  background: var(--glass-card);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--sq-md);
+  padding: 11px 12px;
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.note-card + .note-card,
+.article-card + .article-card,
+.rx-card + .rx-card {
+  margin-top: 8px;
+}
+
+.note-card:hover,
+.article-card:hover,
+.rx-card:hover {
+  border-color: var(--stroke);
+}
+
+.note-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.note-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.note-card-preview {
+  font-size: 11.5px;
+  line-height: 1.44;
+  color: var(--ink-secondary);
+  margin: 3px 0 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.note-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.rx-trap {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pdf-page-box {
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--sq-md);
+  padding: 13px;
+  margin: 10px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+  white-space: pre-line;
+}
+
+.pdf-page-heading {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.note-textarea {
+  width: 100%;
+  min-height: 130px;
+  padding: 10px 12px;
+  border-radius: var(--sq-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
