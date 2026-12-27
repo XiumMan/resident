@@ -149,10 +149,10 @@ export function PracticeView({
             className="btn-icon"
             style={{ padding: '0 7px', minWidth: 'auto', height: 26, fontSize: 11.5 }}
             onClick={onBackToHub}
-            aria-label="Back to Practice and Mocks menu"
+            aria-label="Back to the Lab"
           >
             <ArrowLeft size={13} weight="bold" />
-            <span>Menu</span>
+            <span>the Lab</span>
           </button>
           <span className="tabular">Q {es.currentQIndex + 1}/{exam.questions.length}</span>
           <span className="q-timer" id="practice-timer">{formatMMSS(es.qElapsedSec)}</span>
@@ -160,7 +160,7 @@ export function PracticeView({
         <div className="q-actions">
           <button type="button" className="btn-icon" id="btn-open-labs" onClick={onOpenLabs} aria-label="Reference lab values">
             <Flask size={14} weight="bold" />
-            <span>Labs</span>
+            <span>Lab Values</span>
           </button>
           <button type="button" className="btn-icon" id="btn-reader-prefs" onClick={onOpenReader} aria-label="Text size and theme">
             <TextAa size={15} weight="bold" />
@@ -431,7 +431,7 @@ export function PracticeView({
             </button>
             <button type="button" className="btn-secondary btn-sm" onClick={() => onSavePearl(q)}>
               {isSaved ? <Check size={12} weight="bold" /> : <Plus size={12} weight="bold" />}
-              <span>{isSaved ? 'Saved to Lab' : 'Save to Lab'}</span>
+              <span>{isSaved ? 'Saved to Library' : 'Save to Library'}</span>
             </button>
           </div>
 

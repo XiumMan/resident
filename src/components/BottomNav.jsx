@@ -1,6 +1,6 @@
 import {
   Books,
-  CheckSquareOffset,
+  Flask,
   PlayCircle,
   SquaresFour,
   SunHorizon,
@@ -8,9 +8,9 @@ import {
 
 const NAV_ITEMS = [
   { id: 'today', label: 'Today', Icon: SunHorizon },
-  { id: 'practice', label: 'Practice', Icon: CheckSquareOffset },
+  { id: 'lab', label: 'the Lab', Icon: Flask },
   { id: 'learn', label: 'Learn', Icon: PlayCircle },
-  { id: 'lab', label: 'the Lab', Icon: Books },
+  { id: 'library', label: 'Library', Icon: Books },
   { id: 'mastery', label: 'Mastery', Icon: SquaresFour },
 ];
 

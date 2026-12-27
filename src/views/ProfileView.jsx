@@ -213,12 +213,12 @@ export function ProfileView({
       {/* Group 2: Study Portfolio */}
       <div className="ios-section-title anim-stagger" style={{ '--d': '105ms' }}>Study Portfolio</div>
       <div className="ios-group anim-stagger" style={{ '--d': '115ms' }}>
-        <button type="button" className="ios-row" onClick={() => onJumpTab('lab')}>
+        <button type="button" className="ios-row" onClick={() => onJumpTab('library')}>
           <span className="ios-icon bg-teal">
             <Books size={15} weight="fill" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">the Lab · Notes &amp; PDFs</span>
+            <span className="ios-row-title">Library · Books &amp; Notes</span>
           </span>
           <span className="ios-row-trailing">
             <span>{labNotesCount} notes · {ownedBooksCount} PDFs</span>
@@ -237,7 +237,7 @@ export function ProfileView({
             <CaretRight size={14} weight="bold" />
           </span>
         </button>
-        <button type="button" className="ios-row" onClick={() => onJumpTab('practice')}>
+        <button type="button" className="ios-row" onClick={() => onJumpTab('lab')}>
           <span className="ios-icon bg-coral">
             <BookmarkSimple size={15} weight="fill" />
           </span>

@@ -235,7 +235,7 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveC
                   type="button"
                   className="note-ts-btn"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 3, background: 'var(--surface-subtle)', color: 'var(--ink-secondary)' }}
-                  aria-label={`Save ${ch.title} to the Lab`}
+                  aria-label={`Save ${ch.title} to Library`}
                   onClick={() => onSaveChapterNote?.(ch)}
                 >
                   <BookmarkSimple size={11} weight="bold" />
