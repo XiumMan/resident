@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { BookmarkSimple, Headphones, Pause, Play, Sparkle, VideoCamera } from '@phosphor-icons/react';
 
 function formatMMSS(sec) {
@@ -8,26 +8,10 @@ function formatMMSS(sec) {
 
 export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveChapterNote, showToast }) {
   const noteRefs = useRef({});
-  const [isCompact, setIsCompact] = useState(false);
 
   const lec = exam.lecture;
   const progressPct = (es.videoTimeSec / lec.totalSeconds) * 100;
   const ic = lec.inlineCheck;
-
-  // Hysteresis scroll listener shrinks fixed video player cleanly without scroll jitter
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setIsCompact((prev) => {
-        if (!prev && y > 40) return true;
-        if (prev && y < 14) return false;
-        return prev;
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const jumpToChapter = (ch, autoPlay = false) => {
     onUpdateExamState((prev) => ({
@@ -36,7 +20,7 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveC
       videoTimeSec: ch.time,
       videoPlaying: autoPlay ? true : prev.videoPlaying,
     }));
-    noteRefs.current[ch.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    noteRefs.current[ch.id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleProseClick = (e) => {
@@ -60,8 +44,8 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveC
 
   return (
     <section aria-label="Learn video and smart notes">
-      {/* Fixed Shrinking Video/Audio Dock + Attached Chapter Strip */}
-      <div className={`video-fixed-dock ${isCompact ? 'is-compact' : ''}`} id="learn-video-dock">
+      {/* Fixed Constant-Size Video/Audio Dock + Attached Chapter Strip */}
+      <div className="video-fixed-dock" id="learn-video-dock">
         <div className="video-dock">
           {es.audioOnly ? (
             <div className="audio-dock-card">
@@ -106,32 +90,6 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveC
             </div>
           ) : (
             <div className="video-stage">
-              {isCompact ? (
-                <div className="video-mini-bar">
-                  <img className="mini-video-thumb" src={lec.thumbnail} alt={lec.title} />
-                  <div className="mini-video-info">
-                    <div className="mini-video-title">{lec.title}</div>
-                    <div className="mini-video-meta">
-                      <div className="video-progress" onClick={handleScrub}>
-                        <div className="video-progress-fill" style={{ width: `${progressPct}%` }} />
-                      </div>
-                      <span className="tabular" style={{ fontSize: 10, color: '#CBD5E1', whiteSpace: 'nowrap' }}>
-                        {formatMMSS(es.videoTimeSec)}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="video-play-btn"
-                    aria-label={es.videoPlaying ? 'Pause lecture' : 'Play lecture'}
-                    onClick={() => onUpdateExamState((prev) => ({ ...prev, videoPlaying: !prev.videoPlaying }))}
-                  >
-                    {es.videoPlaying ? <Pause size={13} weight="fill" /> : <Play size={13} weight="fill" />}
-                  </button>
-                  <button type="button" className="video-ctrl-pill" onClick={cycleSpeed}>{es.videoSpeed}×</button>
-                </div>
-              ) : (
-                <>
                   <img src={lec.thumbnail} alt={lec.title} />
                   <div className="video-scrim">
                     <div className="video-top-row">
@@ -180,8 +138,6 @@ export function LearnView({ exam, es, onUpdateExamState, onOpenGlossary, onSaveC
                       </div>
                     </div>
                   </div>
-                </>
-              )}
             </div>
           )}
         </div>

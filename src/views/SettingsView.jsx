@@ -68,7 +68,7 @@ export function SettingsView({
       {/* Top Profile Shortcut Card */}
       <div className="ios-group anim-stagger" style={{ '--d': '40ms' }}>
         <button type="button" className="ios-row" onClick={onOpenProfile} style={{ minHeight: 54 }}>
-          <span className="ios-avatar-lg" style={{ width: 38, height: 38, borderRadius: 12 }}>
+          <span className="ios-avatar-lg" style={{ width: 38, height: 38, borderRadius: '50%' }}>
             <img className="avatar-img" src={avatarSrc} alt={doctorName} />
           </span>
           <span className="ios-row-body">

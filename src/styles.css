@@ -219,11 +219,6 @@
   .activity-card,
   .blindspot-link,
   .toggle-row,
-  .avatar-btn,
-  .ios-avatar-lg,
-  .pod-avatar,
-  .comment-avatar,
-  .avatar-pick-btn,
   .lab-tabs,
   .lab-tab,
   .book-card,
@@ -244,7 +239,13 @@
   .compact-kind-icon,
   .guideline-card,
   .guideline-diff,
-  .meta-pair-grid {
+  .meta-pair-grid,
+  .store-graphic-card,
+  .store-spotlight,
+  .doc-section-card,
+  .clinical-table-wrap,
+  .clinical-callout,
+  .doc-editor-textarea {
     corner-shape: squircle;
   }
 }
@@ -578,7 +579,7 @@ textarea:focus-visible {
 .avatar-btn {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: 50%;
   overflow: hidden;
   padding: 0;
   background: var(--surface-subtle);
@@ -1964,10 +1965,6 @@ button.stat-card:active {
   transition: box-shadow 0.22s ease, padding 0.22s ease;
 }
 
-.video-fixed-dock.is-compact {
-  box-shadow: 0 10px 24px -10px rgba(32, 24, 14, 0.22);
-}
-
 .video-flow-spacer {
   height: 224px;
 }
@@ -1995,17 +1992,12 @@ button.stat-card:active {
   height: 174px;
   overflow: hidden;
   background: #0B1120;
-  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 520px) {
   .video-stage {
     height: 194px;
   }
-}
-
-.video-fixed-dock.is-compact .video-stage {
-  height: 66px;
 }
 
 .video-stage > img {
@@ -2351,7 +2343,7 @@ button.stat-card:active {
 
 .pod-member { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pod-member:last-child { border-bottom: none; padding-bottom: 0; }
-.pod-avatar { width: 30px; height: 30px; border-radius: 10px; overflow: hidden; background: var(--surface-subtle); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pod-avatar { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: var(--surface-subtle); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pod-info { flex: 1; min-width: 0; }
 .pod-name { font-size: 12px; font-weight: 700; color: var(--ink); }
 .pod-status { font-size: 10.5px; color: var(--ink-muted); }
@@ -2389,7 +2381,7 @@ button.stat-card:active {
 .ios-avatar-lg {
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: 50%;
   overflow: hidden;
   background: var(--surface-subtle);
   border: 1.5px solid var(--glass-edge);
@@ -2918,7 +2910,7 @@ button.ios-row:active {
 .comment-avatar {
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: 50%;
   overflow: hidden;
   background: var(--surface-subtle);
   border: 1px solid var(--line);
@@ -2934,7 +2926,7 @@ button.ios-row:active {
 .avatar-pick-btn {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: 50%;
   overflow: hidden;
   padding: 0;
   border: 2px solid transparent;
@@ -3672,7 +3664,7 @@ button.ios-row:active {
 .rec-avatars img {
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: 50%;
   object-fit: cover;
   object-position: center top;
   border: 1.5px solid var(--surface-solid);
@@ -3980,4 +3972,426 @@ button.ios-row:active {
 .lab-pills .qa-chip {
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Keep video chapter anchor jumps comfortably below the constant-size fixed dock */
+.note-section {
+  scroll-margin-top: 292px;
+}
+
+@media (min-width: 520px) {
+  .note-section {
+    scroll-margin-top: 312px;
+  }
+}
+
+/* =====================================================================
+   4-TAB GOOEY DOCK & GRAPHIC BOOK STORE SHOWCASE CARD
+   ===================================================================== */
+.gooey-tab-dock.gooey-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.store-graphic-card {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 14px 15px 15px;
+  margin-top: 8px;
+  border-radius: var(--sq-xl);
+  background:
+    radial-gradient(210px 150px at 92% 18%, rgba(246, 188, 47, 0.22), transparent 68%),
+    radial-gradient(220px 160px at 0% 100%, rgba(36, 82, 232, 0.22), transparent 70%),
+    linear-gradient(135deg, #132542 0%, #1E3B66 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-hero), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  text-align: left;
+  color: #FFFFFF;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.store-graphic-card:hover {
+  transform: translateY(-1px);
+}
+
+.store-graphic-card:active {
+  transform: scale(0.985);
+}
+
+.store-card-orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.store-card-copy {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+}
+
+.store-card-eyebrow {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #F6D277;
+  margin-bottom: 3px;
+}
+
+.store-card-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.store-card-sub {
+  margin: 4px 0 10px;
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.store-card-fan {
+  position: relative;
+  z-index: 2;
+  width: 110px;
+  height: 98px;
+  flex-shrink: 0;
+}
+
+.fan-cover {
+  position: absolute;
+  bottom: 2px;
+  width: 58px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 18px rgba(5, 10, 24, 0.45);
+}
+
+.fan-cover.fan-left {
+  left: 0;
+  transform: rotate(-12deg) translateY(5px);
+  z-index: 1;
+}
+
+.fan-cover.fan-center {
+  left: 26px;
+  transform: translateY(-3px);
+  z-index: 3;
+}
+
+.fan-cover.fan-right {
+  right: 0;
+  transform: rotate(12deg) translateY(5px);
+  z-index: 2;
+}
+
+/* =====================================================================
+   SEPARATE BOOK STORE SPOTLIGHT HERO
+   ===================================================================== */
+.store-spotlight {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px;
+  border-radius: var(--sq-xl);
+  background:
+    radial-gradient(240px 150px at 100% 0%, rgba(255, 255, 255, 0.10), transparent 70%),
+    linear-gradient(140deg, #172B4D 0%, #234370 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-hero), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  margin-bottom: 12px;
+}
+
+.store-spotlight-cover {
+  width: 82px;
+  flex-shrink: 0;
+  margin-bottom: 0;
+  box-shadow: 0 10px 22px rgba(5, 10, 24, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.store-spotlight-eyebrow {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #F6D277;
+}
+
+.store-spotlight-title {
+  margin: 2px 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.24;
+  color: #FFFFFF;
+}
+
+.store-spotlight-meta {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 6px;
+}
+
+.store-spotlight-rec {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.90);
+}
+
+.store-spotlight-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.20);
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.store-spotlight-track > div {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: #34E3A4;
+}
+
+/* =====================================================================
+   FULL-PAGE CLINICAL DOCUMENT READER & NOTE EDITOR
+   ===================================================================== */
+.doc-full-page {
+  padding-bottom: 18px;
+}
+
+.doc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.doc-hero-card {
+  margin-bottom: 10px;
+}
+
+.doc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.doc-subtitle {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.46;
+  color: var(--ink-secondary);
+}
+
+.doc-author-strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.doc-jump-strip {
+  margin-bottom: 10px;
+}
+
+.doc-sections-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.doc-section-card {
+  scroll-margin-top: 68px;
+}
+
+.doc-section-heading {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.doc-prose {
+  margin: 0 0 9px;
+  font-size: 13px;
+  line-height: 1.66;
+  color: var(--ink-secondary);
+}
+
+.doc-prose:last-child {
+  margin-bottom: 0;
+}
+
+.clinical-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--sq-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  margin: 10px 0;
+}
+
+.clinical-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  line-height: 1.42;
+  min-width: 320px;
+}
+
+.clinical-table th {
+  text-align: left;
+  font-weight: 800;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.clinical-table td {
+  padding: 7px 9px;
+  color: var(--ink-secondary);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.clinical-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.clinical-table td:first-child {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.doc-bullet-list {
+  margin: 8px 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-bullet-list li {
+  font-size: 12.5px;
+  line-height: 1.56;
+  color: var(--ink-secondary);
+}
+
+.doc-bullet-list strong {
+  color: var(--ink);
+}
+
+.clinical-callout {
+  margin-top: 10px;
+  border-radius: var(--sq-sm);
+  padding: 9px 11px;
+}
+
+.clinical-callout-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+
+.clinical-callout p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.clinical-callout.danger {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+}
+
+.clinical-callout.danger .clinical-callout-head {
+  color: var(--danger);
+}
+
+.clinical-callout.rule {
+  background: var(--accent-soft);
+  border: 1px solid rgba(36, 82, 232, 0.22);
+}
+
+.clinical-callout.rule .clinical-callout-head {
+  color: var(--accent);
+}
+
+.clinical-callout.tip {
+  background: var(--correct-soft);
+  border: 1px solid var(--correct-line);
+}
+
+.clinical-callout.tip .clinical-callout-head {
+  color: var(--correct);
+}
+
+.doc-editor-meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.doc-editor-textarea {
+  width: 100%;
+  min-height: 310px;
+  padding: 12px 13px;
+  border-radius: var(--sq-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink);
+  resize: vertical;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-graphic-card {
+    transition: none !important;
+  }
+}
+
+.doc-full-page code {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface-subtle);
+  padding: 1px 4px;
+  border-radius: 5px;
 }

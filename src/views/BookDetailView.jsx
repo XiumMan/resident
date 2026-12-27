@@ -234,7 +234,7 @@ export function BookDetailView({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-              <span className="pod-avatar" style={{ width: 28, height: 28, borderRadius: 9 }}>
+              <span className="pod-avatar" style={{ width: 28, height: 28, borderRadius: '50%' }}>
                 <img className="avatar-img" src={AVATARS[rev.avatar] || AVATARS.dr2} alt={rev.doctor} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>

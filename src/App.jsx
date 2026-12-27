@@ -8,7 +8,7 @@ import { MediaViewer } from './components/MediaViewer.jsx';
 import { ReaderSheet } from './components/ReaderSheet.jsx';
 import { TopBar } from './components/TopBar.jsx';
 import { EXAMS, GLOSSARY } from './data/exams.js';
-import { INITIAL_LIBRARY_NOTES, LIBRARY_BOOKS } from './data/libraryData.js';
+import { INITIAL_LIBRARY_NOTES, LIBRARY_BOOKS, buildStructuredNoteFromPlain } from './data/libraryData.js';
 import { AVATARS } from './data/media.js';
 import { LibraryView } from './views/LibraryView.jsx';
 import { LearnView } from './views/LearnView.jsx';
@@ -20,13 +20,20 @@ import { ProfileView } from './views/ProfileView.jsx';
 import { SettingsView } from './views/SettingsView.jsx';
 import { TodayView } from './views/TodayView.jsx';
 
-const STORAGE_KEY = 'resident_app_v6';
+const STORAGE_KEY = 'resident_app_v7';
 
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) || {};
+    if (raw) return JSON.parse(raw) || {};
+    // Migrate user profile/exam prefs from v6 while seeding new full multi-section notes
+    const prevRaw = localStorage.getItem('resident_app_v6');
+    if (prevRaw) {
+      const prev = JSON.parse(prevRaw) || {};
+      delete prev.labNotes;
+      return prev;
+    }
+    return {};
   } catch {
     return {};
   }
@@ -153,7 +160,7 @@ export function App() {
       : DEFAULT_OWNED_BOOKS
   );
   const [bookVotes, setBookVotes] = useState(saved.bookVotes || {});
-  const [selectedBookDetail, setSelectedBookDetail] = useState(null);
+  const [libraryRoute, setLibraryRoute] = useState({ view: 'home', tab: 'books' });
 
   const [labUnit, setLabUnit] = useState(
     EXAMS[saved.activeExam && EXAMS[saved.activeExam] ? saved.activeExam : 'fcps1'].defaultLabUnit
@@ -327,7 +334,7 @@ export function App() {
       setPracticeStage('hub');
     }
     if (tab === 'library') {
-      setSelectedBookDetail(null);
+      setLibraryRoute({ view: 'home', tab: 'books' });
     }
     if (tab !== 'profile' && tab !== 'settings') {
       setLastMainTab(tab);
@@ -352,7 +359,7 @@ export function App() {
     setActiveExamId(examId);
     setLabUnit(EXAMS[examId].defaultLabUnit);
     setPracticeStage('hub');
-    setSelectedBookDetail(null);
+    setLibraryRoute({ view: 'home', tab: 'books' });
     setSheet(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
     showToast(`Switched to ${EXAMS[examId].name}`);
@@ -417,29 +424,55 @@ export function App() {
   };
 
   const handleSaveLabNote = (noteInput) => {
+    const cleanTitle = noteInput.title.trim();
+    const sections =
+      Array.isArray(noteInput.sections) && noteInput.sections.length > 0
+        ? noteInput.sections
+        : buildStructuredNoteFromPlain(cleanTitle, noteInput.body, noteInput.source || 'Library');
+    const readMins = Math.max(2, Math.round(JSON.stringify(sections).split(/\s+/).length / 190));
+
     if (noteInput.id) {
       setLabNotes((prev) =>
         prev.map((n) =>
           n.id === noteInput.id
-            ? { ...n, title: noteInput.title.trim(), tag: noteInput.tag.trim() || 'Personal Note', body: noteInput.body, updatedAt: 'Just now' }
+            ? {
+                ...n,
+                title: cleanTitle,
+                subtitle: noteInput.subtitle || n.subtitle || `${noteInput.topic || n.topic} reference note`,
+                topic: noteInput.topic || n.topic || 'Cardiology',
+                tag: noteInput.tag?.trim() || n.tag || 'Personal Note',
+                body: noteInput.body || n.body || '',
+                sections,
+                readTime: `${readMins} min read`,
+                updatedAt: 'Just now',
+              }
             : n
         )
       );
-      return;
+      return noteInput.id;
     }
+    const newId = `note-${Date.now()}`;
     setLabNotes((prev) => [
       {
-        id: `note-${Date.now()}`,
-        title: noteInput.title.trim(),
+        id: newId,
+        title: cleanTitle,
+        subtitle: noteInput.subtitle || `${noteInput.topic || 'Cardiology'} clinical reference note`,
         topic: noteInput.topic || 'Cardiology',
         tag: noteInput.tag?.trim() || 'Personal Note',
+        examTags: [exam.shortName],
         source: noteInput.source || 'Library',
+        author: doctorName,
+        authorRole: doctorRole,
+        authorAvatar: doctorAvatar,
+        readTime: `${readMins} min read`,
         updatedAt: 'Just now',
         pinned: false,
         body: noteInput.body || '',
+        sections,
       },
       ...prev,
     ]);
+    return newId;
   };
 
   const handleTogglePinNote = (id) => {
@@ -741,8 +774,8 @@ export function App() {
             notes={labNotes}
             ownedBookIds={ownedBookIds}
             bookVotes={bookVotes}
-            selectedBookDetail={selectedBookDetail}
-            onSetSelectedBookDetail={setSelectedBookDetail}
+            libraryRoute={libraryRoute}
+            onSetLibraryRoute={setLibraryRoute}
             onToggleBookVote={handleToggleBookVote}
             onSaveNote={handleSaveLabNote}
             onTogglePinNote={handleTogglePinNote}
