@@ -1,12 +1,19 @@
-const fs = require('node:fs');
-const path = require('node:path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TOKEN = process.env.VERCEL_TOKEN;
-const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 
 if (!TOKEN) {
   console.error('VERCEL_TOKEN environment variable is not set.');
-  console.error('Import the repository directly in Vercel or provide VERCEL_TOKEN and run npm run deploy:vercel.');
+  console.error('Push to main for automatic Vercel deploys, or provide VERCEL_TOKEN and run npm run deploy:vercel.');
+  process.exit(1);
+}
+
+if (!fs.existsSync(DIST_DIR)) {
+  console.error('dist/ directory not found. Run npm run build first.');
   process.exit(1);
 }
 
@@ -31,8 +38,8 @@ function collectFiles(dir, baseDir) {
 }
 
 async function deploy() {
-  const files = collectFiles(PUBLIC_DIR, PUBLIC_DIR);
-  console.log(`Uploading ${files.length} files from public/ to Vercel...`);
+  const files = collectFiles(DIST_DIR, DIST_DIR);
+  console.log(`Uploading ${files.length} files from dist/ to Vercel...`);
 
   const response = await fetch(
     'https://api.vercel.com/v13/deployments?skipAutoDetectionConfirmation=1',
@@ -47,7 +54,7 @@ async function deploy() {
         target: 'production',
         files,
         projectSettings: {
-          framework: null,
+          framework: 'vite',
         },
       }),
     }
