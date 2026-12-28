@@ -3,15 +3,12 @@ import {
   ArrowLeft,
   BookmarkSimple,
   ChatCircleDots,
-  ChatTeardropText,
   Lightning,
   PaperPlaneTilt,
   Plus,
-  PushPin,
   SealCheck,
   ThumbsUp,
   Trophy,
-  UsersThree,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet.jsx';
 import { CompArena } from '../components/CompArena.jsx';
@@ -31,55 +28,50 @@ export function ForumView({
   onCreatePost,
   onToggleUpvote,
   onAddReply,
-  onCreateChatGroup,
   onStartDirectChat,
-  onAddChatTopic,
   onStartInChatComp,
-  onSendChatMsg,
-  onRecordInChatCompScore,
   onCreateStandaloneComp,
   onSendCompMsg,
   onRecordCompScore,
+  onOpenChatRoom,
+  onOpenChatInbox,
   onSaveTipToNotes,
   showToast,
 }) {
-  const [subTab, setSubTab] = useState('feed'); // 'feed' | 'chats' | 'comps'
+  const [subTab, setSubTab] = useState('feed'); // 'feed' | 'comps'
   const [catFilter, setCatFilter] = useState('All');
-  const [chatFilter, setChatFilter] = useState('all'); // 'all' | 'group' | 'dm'
-  const [activeChatId, setActiveChatId] = useState(null);
-  const [activeThreadId, setActiveThreadId] = useState('general');
   const [activeCompId, setActiveCompId] = useState(null);
   const [expandedPostId, setExpandedPostId] = useState(null);
 
   // Inputs & sheets
   const [replyDrafts, setReplyDrafts] = useState({});
-  const [chatInput, setChatInput] = useState('');
   const [compChatInput, setCompChatInput] = useState('');
   const [profileDoc, setProfileDoc] = useState(null);
   const [showNewPost, setShowNewPost] = useState(false);
-  const [showNewGroup, setShowNewGroup] = useState(false);
-  const [showNewTopic, setShowNewTopic] = useState(false);
   const [showNewComp, setShowNewComp] = useState(false);
 
   const [postDraft, setPostDraft] = useState({ title: '', category: 'Exam Tips', examTag: exam.shortName, body: '' });
-  const [groupDraft, setGroupDraft] = useState({ name: '', examTag: exam.shortName });
-  const [topicDraft, setTopicDraft] = useState('');
-  const [compDraft, setCompDraft] = useState({ title: '', pack: 'shock', scope: 'standalone', targetChatId: chats[0]?.id || 'chat-fcps-pod' });
+  const [compDraft, setCompDraft] = useState({
+    title: '',
+    pack: 'shock',
+    scope: 'standalone',
+    targetChatId: chats[0]?.id || 'chat-fcps-pod',
+  });
 
   // Apply deep-link focus when navigating from Home carousel or Feed post
   useEffect(() => {
     if (!forumFocus) return;
-    if (forumFocus.subTab) setSubTab(forumFocus.subTab);
     if (forumFocus.subTab === 'chats' && forumFocus.targetId) {
-      setActiveChatId(forumFocus.targetId);
-      setActiveThreadId(forumFocus.threadId || 'general');
-    } else if (forumFocus.subTab === 'comps' && forumFocus.targetId) {
-      setActiveCompId(forumFocus.targetId);
-    } else if (forumFocus.subTab === 'feed' && forumFocus.targetId) {
-      setExpandedPostId(forumFocus.targetId);
+      onOpenChatRoom?.(forumFocus.targetId, forumFocus.threadId || 'general');
+    } else if (forumFocus.subTab === 'comps') {
+      setSubTab('comps');
+      if (forumFocus.targetId) setActiveCompId(forumFocus.targetId);
+    } else if (forumFocus.subTab === 'feed') {
+      setSubTab('feed');
+      if (forumFocus.targetId) setExpandedPostId(forumFocus.targetId);
     }
     onClearFocus?.();
-  }, [forumFocus, onClearFocus]);
+  }, [forumFocus, onClearFocus, onOpenChatRoom]);
 
   const getDoctor = (authorId) => {
     if (authorId === 'me') {
@@ -105,312 +97,17 @@ export function ForumView({
     [posts, catFilter]
   );
 
-  const filteredChats = useMemo(
-    () => chats.filter((c) => chatFilter === 'all' || c.type === chatFilter),
-    [chats, chatFilter]
-  );
-
-  const activeChat = chats.find((c) => c.id === activeChatId) || null;
   const activeComp = comps.find((c) => c.id === activeCompId) || null;
-
-  const activeThreadObj = activeChat?.threads?.find((t) => t.id === activeThreadId) || null;
-
-  const visibleChatMessages = useMemo(() => {
-    if (!activeChat) return [];
-    if (activeThreadId === 'general') return activeChat.messages;
-    return activeChat.messages.filter((m) => m.threadId === activeThreadId);
-  }, [activeChat, activeThreadId]);
-
-  const handleOpenChat = (chatId, threadId = 'general') => {
-    setSubTab('chats');
-    setActiveChatId(chatId);
-    setActiveThreadId(threadId);
-    setActiveCompId(null);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
+  const unreadChatCount = useMemo(
+    () => chats.reduce((sum, c) => sum + (c.unread || 0), 0),
+    [chats]
+  );
 
   const handleOpenComp = (compId) => {
     setSubTab('comps');
     setActiveCompId(compId);
-    setActiveChatId(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
-
-  // ================= ACTIVE CHAT / GROUP THREAD VIEW =================
-  if (subTab === 'chats' && activeChat) {
-    return (
-      <section aria-label={activeChat.name} id="forum-chat-room" className="anim-stagger" style={{ '--d': '0ms' }}>
-        <div className="doc-topbar">
-          <button
-            type="button"
-            id="btn-back-chat-list"
-            className="btn-secondary btn-sm"
-            onClick={() => setActiveChatId(null)}
-          >
-            <ArrowLeft size={13} weight="bold" />
-            <span>Chats</span>
-          </button>
-          <div style={{ display: 'flex', gap: 5 }}>
-            <button
-              type="button"
-              id="btn-add-chat-topic"
-              className="btn-secondary btn-sm"
-              onClick={() => {
-                setTopicDraft('');
-                setShowNewTopic(true);
-              }}
-            >
-              <Plus size={12} weight="bold" />
-              <span>Topic</span>
-            </button>
-            <button
-              type="button"
-              id="btn-start-inchat-comp"
-              className="btn-primary btn-sm"
-              onClick={() => {
-                setCompDraft({
-                  title: `${activeChat.examTag} Rapid Blitz`,
-                  pack: 'shock',
-                  scope: 'inchat',
-                  targetChatId: activeChat.id,
-                });
-                setShowNewComp(true);
-              }}
-            >
-              <Lightning size={12} weight="fill" />
-              <span>Start Comp</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Chat Header */}
-        <div className="card" style={{ marginBottom: 9, padding: '10px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <span className="forum-avatar-lg">
-              <img className="avatar-img" src={AVATARS[activeChat.avatar] || AVATARS.dr2} alt={activeChat.name} />
-              <span className="verified-dot" aria-label="Verified">
-                <SealCheck size={11} weight="fill" />
-              </span>
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--ink)' }}>{activeChat.name}</div>
-              <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{activeChat.subtitle}</div>
-            </div>
-            <span className="chip chip-accent">{activeChat.examTag}</span>
-          </div>
-
-          {/* Horizontal Topic & Competition Thread Pills inside Chat */}
-          <div className="lab-pills" style={{ marginTop: 9 }}>
-            <button
-              type="button"
-              className={`qa-chip ${activeThreadId === 'general' ? 'active' : ''}`}
-              onClick={() => setActiveThreadId('general')}
-            >
-              All Messages
-            </button>
-            {(activeChat.threads || []).map((th) => (
-              <button
-                key={th.id}
-                type="button"
-                id={`thread-pill-${th.id}`}
-                className={`qa-chip ${activeThreadId === th.id ? 'active' : ''} ${th.kind === 'comp' ? 'thread-comp-pill' : ''}`}
-                onClick={() => setActiveThreadId(th.id)}
-              >
-                {th.kind === 'comp' ? '⚡ ' : '📌 '}
-                {th.title}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* In-Chat Competition Arena when active thread is a comp */}
-        {activeThreadObj?.kind === 'comp' && (
-          <div style={{ marginBottom: 10 }}>
-            <CompArena
-              key={activeThreadObj.id}
-              title={activeThreadObj.title}
-              questions={activeThreadObj.questions || COMP_QUESTION_TEMPLATES.rta}
-              scores={activeThreadObj.scores || []}
-              doctorName={doctorName}
-              doctorAvatar={doctorAvatar}
-              compact
-              onCompleteScore={(entry) => {
-                onRecordInChatCompScore(activeChat.id, activeThreadObj.id, entry);
-                showToast(`Posted ${entry.score}/${entry.total} in chat thread!`);
-              }}
-            />
-          </div>
-        )}
-
-        {/* Messages */}
-        <div className="card chat-stream-card">
-          {visibleChatMessages.length === 0 ? (
-            <p style={{ margin: '6px 0', fontSize: 12, color: 'var(--ink-muted)', textAlign: 'center' }}>
-              Start the conversation inside this thread below.
-            </p>
-          ) : (
-            visibleChatMessages.map((msg) => {
-              const isMe = msg.authorId === 'me';
-              const author = getDoctor(msg.authorId);
-              const msgThread =
-                activeThreadId === 'general' && msg.threadId && msg.threadId !== 'general'
-                  ? activeChat.threads?.find((t) => t.id === msg.threadId)
-                  : null;
-              return (
-                <div key={msg.id} className={`chat-bubble-row ${isMe ? 'is-me' : ''}`}>
-                  {!isMe && (
-                    <button
-                      type="button"
-                      className="chat-avatar-btn"
-                      aria-label={`View ${author.name}`}
-                      onClick={() => setProfileDoc(author)}
-                    >
-                      <img className="avatar-img" src={AVATARS[author.avatar] || AVATARS.dr2} alt={author.name} />
-                    </button>
-                  )}
-                  <div className={`chat-bubble ${isMe ? 'is-me' : ''}`}>
-                    {!isMe && (
-                      <div className="chat-bubble-meta">
-                        <span className="chat-author-name">{author.name}</span>
-                        {author.verified && <SealCheck size={11} weight="fill" className="verified-icon" />}
-                        <span className="tabular">{msg.time}</span>
-                      </div>
-                    )}
-                    {msgThread && (
-                      <button
-                        type="button"
-                        className="chat-thread-tag"
-                        onClick={() => setActiveThreadId(msgThread.id)}
-                      >
-                        {msgThread.kind === 'comp' ? '⚡ ' : '📌 '}
-                        {msgThread.title}
-                      </button>
-                    )}
-                    <div className="chat-bubble-text">{msg.text}</div>
-                    {isMe && <div className="chat-me-time tabular">{msg.time}</div>}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Send Message Input */}
-        <form
-          className="chat-compose-bar"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!chatInput.trim()) return;
-            onSendChatMsg(activeChat.id, activeThreadId, chatInput.trim());
-            setChatInput('');
-          }}
-        >
-          <input
-            type="text"
-            id="input-chat-msg"
-            className="field-input"
-            placeholder={
-              activeThreadObj
-                ? `Message in "${activeThreadObj.title}"...`
-                : 'Share a tip or clinical pearl...'
-            }
-            value={chatInput}
-            onChange={(e) => setChatInput(e.target.value)}
-          />
-          <button type="submit" id="btn-send-chat-msg" className="btn-primary btn-sm" aria-label="Send message">
-            <PaperPlaneTilt size={14} weight="fill" />
-          </button>
-        </form>
-
-        {/* Add Topic Thread Sheet */}
-        {showNewTopic && (
-          <BottomSheet title="New Thread / Topic" onClose={() => setShowNewTopic(false)}>
-            <form
-              style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!topicDraft.trim()) return;
-                const tid = onAddChatTopic(activeChat.id, topicDraft.trim());
-                setActiveThreadId(tid);
-                setShowNewTopic(false);
-                showToast('New topic thread created');
-              }}
-            >
-              <input
-                type="text"
-                className="field-input"
-                placeholder="Topic title (e.g. ECG Mimics & Wellens)"
-                value={topicDraft}
-                onChange={(e) => setTopicDraft(e.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="btn-primary" disabled={!topicDraft.trim()}>
-                Create Topic Thread
-              </button>
-            </form>
-          </BottomSheet>
-        )}
-
-        {/* Start In-Chat Competition Sheet */}
-        {showNewComp && (
-          <BottomSheet title="Start In-Chat Competition" onClose={() => setShowNewComp(false)}>
-            <form
-              style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!compDraft.title.trim()) return;
-                const tid = onStartInChatComp(activeChat.id, compDraft.title.trim(), compDraft.pack);
-                setActiveThreadId(tid);
-                setShowNewComp(false);
-                showToast('Competition thread launched in chat!');
-              }}
-            >
-              <input
-                type="text"
-                className="field-input"
-                placeholder="Competition name"
-                value={compDraft.title}
-                onChange={(e) => setCompDraft((p) => ({ ...p, title: e.target.value }))}
-              />
-              <div className="section-label" style={{ margin: '2px 0 0' }}>Question Deck</div>
-              <div className="chip-row">
-                {[
-                  { id: 'shock', label: 'Shock & ECG' },
-                  { id: 'rta', label: 'Acid-Base & RTA' },
-                  { id: 'rx', label: 'Acute Rx Traps' },
-                ].map((dk) => (
-                  <button
-                    key={dk.id}
-                    type="button"
-                    className={`qa-chip ${compDraft.pack === dk.id ? 'active' : ''}`}
-                    onClick={() => setCompDraft((p) => ({ ...p, pack: dk.id }))}
-                  >
-                    {dk.label}
-                  </button>
-                ))}
-              </div>
-              <button type="submit" className="btn-primary" disabled={!compDraft.title.trim()}>
-                <Lightning size={13} weight="fill" />
-                <span>Launch Inside This Chat</span>
-              </button>
-            </form>
-          </BottomSheet>
-        )}
-
-        {profileDoc && (
-          <VerifiedDoctorSheet
-            doc={profileDoc}
-            onClose={() => setProfileDoc(null)}
-            onMessage={() => {
-              const cid = onStartDirectChat(profileDoc);
-              setProfileDoc(null);
-              handleOpenChat(cid);
-            }}
-          />
-        )}
-      </section>
-    );
-  }
 
   // ================= STANDALONE COMPETITION ROOM VIEW =================
   if (subTab === 'comps' && activeComp) {
@@ -500,7 +197,7 @@ export function ForumView({
             onMessage={() => {
               const cid = onStartDirectChat(profileDoc);
               setProfileDoc(null);
-              handleOpenChat(cid);
+              onOpenChatRoom?.(cid, 'general');
             }}
           />
         )}
@@ -508,25 +205,31 @@ export function ForumView({
     );
   }
 
-  // ================= MAIN RESIDENT FORUM HUB =================
+  // ================= MAIN RESIDENT FORUM HUB (Feed & Tips + Comps) =================
   return (
     <section aria-label="Resident Forum social network" id="resident-forum-view">
-      {/* Header with exact requested typography: Resident + italic serif Forum */}
+      {/* Header with exact typography: Resident + italic serif Forum */}
       <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
         <div className="phead" style={{ marginBottom: 0 }}>
           <h1 className="forum-heading">
             Resident <em className="forum-word-serif">Forum</em>
           </h1>
-          <p>Verified doctors · tips, study groups, threads &amp; comps</p>
+          <p>Verified doctors · tips, discussions &amp; comps</p>
         </div>
-        <span className="chip chip-correct tabular">
-          <span className="pulse-dot" />
-          <span>18 online</span>
-        </span>
+        <button
+          type="button"
+          id="btn-forum-open-chats"
+          className="btn-secondary btn-sm"
+          style={{ flexShrink: 0 }}
+          onClick={() => onOpenChatInbox?.()}
+        >
+          <PaperPlaneTilt size={12} weight="fill" style={{ color: 'var(--accent)' }} />
+          <span>Chat Inbox{unreadChatCount > 0 ? ` (${unreadChatCount})` : ''} →</span>
+        </button>
       </div>
 
-      {/* 3 Sub-Tabs */}
-      <div className="seg-switch seg-switch-3 anim-stagger" style={{ '--d': '30ms' }}>
+      {/* 2 Sub-Tabs: Chats moved to full-screen bottom nav */}
+      <div className="seg-switch anim-stagger" style={{ '--d': '30ms' }}>
         <button
           type="button"
           id="forum-tab-feed"
@@ -534,14 +237,6 @@ export function ForumView({
           onClick={() => setSubTab('feed')}
         >
           Feed &amp; Tips
-        </button>
-        <button
-          type="button"
-          id="forum-tab-chats"
-          className={`seg-btn ${subTab === 'chats' ? 'active' : ''}`}
-          onClick={() => setSubTab('chats')}
-        >
-          Chats ({chats.length})
         </button>
         <button
           type="button"
@@ -646,7 +341,7 @@ export function ForumView({
                         type="button"
                         className="focus-btn-inline"
                         style={{ marginLeft: 'auto' }}
-                        onClick={() => handleOpenChat(post.linkedChatId)}
+                        onClick={() => onOpenChatRoom?.(post.linkedChatId, 'general')}
                       >
                         Group Chat →
                       </button>
@@ -711,83 +406,7 @@ export function ForumView({
         </div>
       )}
 
-      {/* ---------------- CHATS & STUDY GROUPS ---------------- */}
-      {subTab === 'chats' && (
-        <div className="anim-stagger" style={{ '--d': '60ms' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 9 }}>
-            <div className="chip-row" style={{ margin: 0 }}>
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'group', label: 'Study Groups' },
-                { id: 'dm', label: 'Direct 1:1' },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`qa-chip ${chatFilter === f.id ? 'active' : ''}`}
-                  onClick={() => setChatFilter(f.id)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              id="btn-new-study-group"
-              className="btn-primary btn-sm"
-              onClick={() => setShowNewGroup(true)}
-            >
-              <Plus size={12} weight="bold" />
-              <span>Group</span>
-            </button>
-          </div>
-
-          <div className="compact-list-group">
-            {filteredChats.map((chat) => {
-              const compThreads = (chat.threads || []).filter((t) => t.kind === 'comp').length;
-              return (
-                <button
-                  key={chat.id}
-                  type="button"
-                  id={`chat-row-${chat.id}`}
-                  className="chat-list-row"
-                  onClick={() => handleOpenChat(chat.id)}
-                >
-                  <span className="forum-avatar-md">
-                    <img className="avatar-img" src={AVATARS[chat.avatar] || AVATARS.dr2} alt={chat.name} />
-                    <span className="verified-dot" aria-label={chat.type === 'group' ? 'Study Group' : 'Verified MD'}>
-                      {chat.type === 'group' ? <UsersThree size={10} weight="fill" /> : <SealCheck size={10} weight="fill" />}
-                    </span>
-                  </span>
-                  <div className="compact-row-main">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                      <span className="compact-row-title">{chat.name}</span>
-                      <span className="tabular" style={{ fontSize: 10, color: 'var(--ink-muted)', flexShrink: 0 }}>{chat.lastTime}</span>
-                    </div>
-                    <div className="compact-row-meta">{chat.lastMessage}</div>
-                    <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>
-                      <span className="chip" style={{ height: 17, fontSize: 9 }}>{chat.examTag}</span>
-                      {chat.threads?.length > 0 && (
-                        <span className="chip" style={{ height: 17, fontSize: 9 }}>
-                          <PushPin size={9} weight="fill" /> {chat.threads.length} {chat.threads.length === 1 ? 'thread' : 'threads'}
-                        </span>
-                      )}
-                      {compThreads > 0 && (
-                        <span className="chip chip-warning" style={{ height: 17, fontSize: 9 }}>
-                          ⚡ {compThreads} live comp
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {chat.unread > 0 && <span className="unread-badge tabular">{chat.unread}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ---------------- COMPETITIONS (Standalone + In-Chat) ---------------- */}
+      {/* ---------------- COMPETITIONS (Standalone + In-Chat links) ---------------- */}
       {subTab === 'comps' && (
         <div className="anim-stagger" style={{ '--d': '60ms' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
@@ -851,7 +470,7 @@ export function ForumView({
                     key={`${c.id}-${t.id}`}
                     type="button"
                     className="compact-list-row"
-                    onClick={() => handleOpenChat(c.id, t.id)}
+                    onClick={() => onOpenChatRoom?.(c.id, t.id)}
                   >
                     <span className="compact-kind-icon note">
                       <Lightning size={13} weight="fill" />
@@ -860,7 +479,7 @@ export function ForumView({
                       <div className="compact-row-title">{t.title}</div>
                       <div className="compact-row-meta">Inside {c.name} · {t.scores?.length || 0} scored</div>
                     </div>
-                    <span className="focus-btn-inline">Play</span>
+                    <span className="focus-btn-inline">Open Chat</span>
                   </button>
                 ))
             )}
@@ -914,42 +533,6 @@ export function ForumView({
         </BottomSheet>
       )}
 
-      {/* New Study Group Sheet */}
-      {showNewGroup && (
-        <BottomSheet title="Create Study Group Chat" onClose={() => setShowNewGroup(false)}>
-          <form
-            style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!groupDraft.name.trim()) return;
-              const cid = onCreateChatGroup(groupDraft.name.trim(), groupDraft.examTag);
-              setGroupDraft({ name: '', examTag: exam.shortName });
-              setShowNewGroup(false);
-              handleOpenChat(cid);
-              showToast('Study group created!');
-            }}
-          >
-            <input
-              type="text"
-              className="field-input"
-              placeholder="Group name (e.g. Ward Calls & ABG Pod)"
-              value={groupDraft.name}
-              onChange={(e) => setGroupDraft((p) => ({ ...p, name: e.target.value }))}
-            />
-            <input
-              type="text"
-              className="field-input"
-              placeholder="Exam tag (e.g. FCPS 1)"
-              value={groupDraft.examTag}
-              onChange={(e) => setGroupDraft((p) => ({ ...p, examTag: e.target.value }))}
-            />
-            <button type="submit" className="btn-primary" disabled={!groupDraft.name.trim()}>
-              Create Group &amp; Open Chat
-            </button>
-          </form>
-        </BottomSheet>
-      )}
-
       {/* New Competition Sheet (Standalone OR In-Chat Thread) */}
       {showNewComp && (
         <BottomSheet title="Start a Competition" onClose={() => setShowNewComp(false)}>
@@ -961,7 +544,7 @@ export function ForumView({
               if (compDraft.scope === 'inchat') {
                 const tid = onStartInChatComp(compDraft.targetChatId, compDraft.title.trim(), compDraft.pack);
                 setShowNewComp(false);
-                handleOpenChat(compDraft.targetChatId, tid);
+                onOpenChatRoom?.(compDraft.targetChatId, tid);
                 showToast('In-chat competition thread launched!');
               } else {
                 const cid = onCreateStandaloneComp(compDraft.title.trim(), compDraft.pack, exam.shortName);
@@ -1036,7 +619,7 @@ export function ForumView({
           onMessage={() => {
             const cid = onStartDirectChat(profileDoc);
             setProfileDoc(null);
-            handleOpenChat(cid);
+            onOpenChatRoom?.(cid, 'general');
           }}
         />
       )}
@@ -1082,8 +665,8 @@ function VerifiedDoctorSheet({ doc, onClose, onMessage }) {
 
       {doc.id !== 'me' && (
         <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={onMessage}>
-          <ChatTeardropText size={14} weight="fill" />
-          <span>Message 1:1 in Forum</span>
+          <PaperPlaneTilt size={14} weight="fill" />
+          <span>Message 1:1 in Chat</span>
         </button>
       )}
     </BottomSheet>

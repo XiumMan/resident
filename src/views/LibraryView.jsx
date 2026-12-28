@@ -4,15 +4,19 @@ import {
   Article,
   Books,
   CaretRight,
+  Clock,
   MagnifyingGlass,
   NotePencil,
   Pill,
+  Play,
+  PlayCircle,
   Plus,
   PushPin,
   SealCheck,
 } from '@phosphor-icons/react';
 import { BookModal } from '../components/BookModal.jsx';
 import { BottomSheet } from '../components/BottomSheet.jsx';
+import { COURSE_CATEGORIES, SHORT_COURSES } from '../data/coursesData.js';
 import {
   GUIDELINE_UPDATES,
   LIBRARY_ARTICLES,
@@ -25,9 +29,11 @@ import { BOOK_COVERS } from '../data/media.js';
 import { BookDetailView } from './BookDetailView.jsx';
 import { BookStoreView } from './BookStoreView.jsx';
 import { ClinicalDocumentView } from './ClinicalDocumentView.jsx';
+import { LearnView } from './LearnView.jsx';
 
 const LIB_TABS = [
   { id: 'books', label: 'Books', Icon: Books },
+  { id: 'courses', label: 'Learn', Icon: PlayCircle },
   { id: 'notes', label: 'Notes', Icon: NotePencil },
   { id: 'guidelines', label: 'Updates', Icon: SealCheck },
   { id: 'rx', label: 'Rx', Icon: Pill },
@@ -39,7 +45,11 @@ export function LibraryView({
   ownedBookIds,
   bookVotes,
   libraryRoute,
+  courseStates,
   onSetLibraryRoute,
+  onUpdateCourseState,
+  onOpenGlossary,
+  onSaveChapterNote,
   onToggleBookVote,
   onSaveNote,
   onTogglePinNote,
@@ -48,6 +58,7 @@ export function LibraryView({
   showToast,
 }) {
   const [search, setSearch] = useState('');
+  const [courseCategory, setCourseCategory] = useState('All');
   const [noteTypeFilter, setNoteTypeFilter] = useState('all'); // 'all' | 'articles' | 'notes' | 'pinned'
   const [topicFilter, setTopicFilter] = useState('All');
   const [rxSystemFilter, setRxSystemFilter] = useState('All');
@@ -167,12 +178,52 @@ export function LibraryView({
     return groups;
   }, [rxSystemFilter, q]);
 
+  const filteredCourses = useMemo(
+    () =>
+      SHORT_COURSES.filter((c) => {
+        if (courseCategory !== 'All' && c.category !== courseCategory) return false;
+        if (!q) return true;
+        return (
+          c.title.toLowerCase().includes(q) ||
+          c.subtitle.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q) ||
+          c.speaker.toLowerCase().includes(q)
+        );
+      }),
+    [courseCategory, q]
+  );
+
+  const featuredCourse = useMemo(
+    () => SHORT_COURSES.find((c) => c.examTags.includes(activeExamId)) || SHORT_COURSES[0],
+    [activeExamId]
+  );
+
   const openBookModal = (book, initialTab = 'details', pageIdx = 0) => {
     setModalBook(book);
     setModalTab(initialTab);
     setModalRecExam(activeExamId || 'fcps1');
     setReaderPage(pageIdx);
   };
+
+  // ================= SUB-ROUTE: SHORT COURSE VIDEO PLAYER =================
+  if (libraryRoute.view === 'course') {
+    const activeCourse = SHORT_COURSES.find((c) => c.id === libraryRoute.courseId) || featuredCourse;
+    return (
+      <LearnView
+        course={activeCourse}
+        courseState={courseStates?.[activeCourse.id]}
+        onUpdateCourseState={(updater) => onUpdateCourseState?.(activeCourse.id, updater)}
+        onBackToCourses={() => {
+          onUpdateCourseState?.(activeCourse.id, (prev) => ({ ...prev, videoPlaying: false }));
+          onSetLibraryRoute({ view: 'home', tab: 'courses' });
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
+        onOpenGlossary={onOpenGlossary}
+        onSaveChapterNote={onSaveChapterNote}
+        showToast={showToast}
+      />
+    );
+  }
 
   // ================= SUB-ROUTE: SEPARATE BOOK STORE SECTION =================
   if (libraryRoute.view === 'store') {
@@ -319,9 +370,9 @@ export function LibraryView({
     );
   }
 
-  // ================= MAIN LIBRARY VIEW (4 Circular Gooey Tabs) =================
+  // ================= MAIN LIBRARY VIEW (5 Circular Gooey Tabs) =================
   return (
-    <section aria-label="Library digital books, full clinical notes, updates and Rx">
+    <section aria-label="Library books, short courses, full clinical notes, updates and Rx">
       {/* Hidden SVG Gooey Liquid Filter for Circular Icon Tabs */}
       <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none' }}>
         <defs>
@@ -341,14 +392,14 @@ export function LibraryView({
       <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
         <div className="phead" style={{ marginBottom: 0 }}>
           <h1>Library</h1>
-          <p>Books, full clinical notes, articles, updates &amp; Rx</p>
+          <p>Books, short courses, clinical notes, updates &amp; Rx</p>
         </div>
         <button
           type="button"
           id="btn-new-library-note"
           className="btn-primary btn-sm"
           onClick={() => {
-            onSetLibraryRoute({ view: 'note-editor', note: null, returnTab: tab });
+            onSetLibraryRoute({ view: 'note-editor', note: null, returnTab: tab === 'courses' ? 'notes' : tab });
             window.scrollTo({ top: 0, behavior: 'instant' });
           }}
         >
@@ -357,8 +408,8 @@ export function LibraryView({
         </button>
       </div>
 
-      {/* 4 Circular Gooey Fluid Liquid Icon Tabs */}
-      <div className="gooey-tab-dock gooey-4 anim-stagger" id="library-gooey-tabs" ref={dockRef} style={{ '--d': '35ms' }}>
+      {/* 5 Circular Gooey Fluid Liquid Icon Tabs */}
+      <div className="gooey-tab-dock anim-stagger" id="library-gooey-tabs" ref={dockRef} style={{ '--d': '35ms' }}>
         <div className="gooey-liquid-stage" aria-hidden="true">
           {blobX !== null && (
             <>
@@ -406,6 +457,8 @@ export function LibraryView({
           placeholder={
             tab === 'books'
               ? 'Search your PDF library...'
+              : tab === 'courses'
+              ? 'Search short clinical courses...'
               : tab === 'notes'
               ? 'Search full articles & notes by topic...'
               : tab === 'guidelines'
@@ -485,7 +538,124 @@ export function LibraryView({
         </div>
       )}
 
-      {/* ================= TAB 2: COMBINED ARTICLES & NOTES (Compact Rows -> Full Pages) ================= */}
+      {/* ================= TAB 2: LEARN — SHORT CLINICAL VIDEO COURSES ================= */}
+      {tab === 'courses' && (
+        <div className="anim-stagger" id="library-courses-catalog" style={{ '--d': '85ms' }}>
+          {/* Featured Course Banner for Active Exam */}
+          <button
+            type="button"
+            id={`course-featured-${featuredCourse.id}`}
+            className="course-hero-card"
+            onClick={() => {
+              onSetLibraryRoute({ view: 'course', tab: 'courses', courseId: featuredCourse.id });
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+          >
+            <img className="course-hero-bg" src={featuredCourse.thumbnail} alt="" aria-hidden="true" />
+            <div className="course-hero-scrim" />
+            <div className="course-hero-body">
+              <div className="course-hero-top">
+                <span className="course-hero-badge">Recommended · {featuredCourse.level}</span>
+                <span className="course-hero-dur tabular">
+                  <Clock size={11} weight="bold" />
+                  <span>{featuredCourse.durationLabel}</span>
+                </span>
+              </div>
+              <h2 className="course-hero-title">{featuredCourse.title}</h2>
+              <p className="course-hero-sub">{featuredCourse.subtitle}</p>
+              <div className="course-hero-foot">
+                <span className="course-speaker-mini">
+                  <img src={featuredCourse.speakerAvatar} alt={featuredCourse.speaker} />
+                  <span>{featuredCourse.speaker}</span>
+                </span>
+                <span className="btn-hero-white" style={{ height: 29, padding: '0 11px', fontSize: 11 }}>
+                  <Play size={11} weight="fill" />
+                  <span>Start Course</span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Category Filter Chips */}
+          <div className="lab-pills" style={{ marginBottom: 10 }}>
+            {COURSE_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                id={`course-cat-${cat.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                className={`qa-chip ${courseCategory === cat ? 'active' : ''}`}
+                onClick={() => setCourseCategory(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="section-label" style={{ marginTop: 2 }}>
+            Short Video Courses ({filteredCourses.length})
+          </div>
+
+          {filteredCourses.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: 18 }}>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)' }}>
+                No courses match this category or search.
+              </p>
+            </div>
+          ) : (
+            <div className="courses-list">
+              {filteredCourses.map((course) => {
+                const isRec = course.examTags.includes(activeExamId);
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    id={`course-card-${course.id}`}
+                    className="course-card"
+                    onClick={() => {
+                      onSetLibraryRoute({ view: 'course', tab: 'courses', courseId: course.id });
+                      window.scrollTo({ top: 0, behavior: 'instant' });
+                    }}
+                  >
+                    <div className="course-thumb-wrap">
+                      <img src={course.thumbnail} alt={course.title} />
+                      <span className="course-play-badge" aria-hidden="true">
+                        <Play size={12} weight="fill" />
+                      </span>
+                      <span className="course-dur-pill tabular">{course.durationLabel}</span>
+                    </div>
+
+                    <div className="course-card-body">
+                      <div className="course-card-tags">
+                        <span className="chip chip-accent" style={{ height: 18, fontSize: 9.2 }}>
+                          {course.category}
+                        </span>
+                        {isRec && (
+                          <span className="chip chip-correct" style={{ height: 18, fontSize: 9.2 }}>
+                            Exam Pick
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="course-card-title">{course.title}</h3>
+                      <p className="course-card-sub">{course.subtitle}</p>
+                      <div className="course-card-foot">
+                        <span className="course-speaker-mini light">
+                          <img src={course.speakerAvatar} alt={course.speaker} />
+                          <span>{course.speaker}</span>
+                        </span>
+                        <span className="course-watch-pill tabular">
+                          {course.chapters.length} ch · Watch
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================= TAB 3: COMBINED ARTICLES & NOTES (Compact Rows -> Full Pages) ================= */}
       {tab === 'notes' && (
         <div className="anim-stagger" style={{ '--d': '85ms' }}>
           <div className="chip-row" style={{ marginBottom: 6 }}>

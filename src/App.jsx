@@ -8,6 +8,7 @@ import { MediaViewer } from './components/MediaViewer.jsx';
 import { ReaderSheet } from './components/ReaderSheet.jsx';
 import { TopBar } from './components/TopBar.jsx';
 import { EXAMS, GLOSSARY } from './data/exams.js';
+import { SHORT_COURSES } from './data/coursesData.js';
 import {
   COMP_QUESTION_TEMPLATES,
   INITIAL_FORUM_CHATS,
@@ -16,9 +17,9 @@ import {
 } from './data/forumData.js';
 import { INITIAL_LIBRARY_NOTES, LIBRARY_BOOKS, buildStructuredNoteFromPlain } from './data/libraryData.js';
 import { AVATARS } from './data/media.js';
+import { ChatView } from './views/ChatView.jsx';
 import { ForumView } from './views/ForumView.jsx';
 import { LibraryView } from './views/LibraryView.jsx';
-import { LearnView } from './views/LearnView.jsx';
 import { MasteryView } from './views/MasteryView.jsx';
 import { MocksView } from './views/MocksView.jsx';
 import { PracticeHubView } from './views/PracticeHubView.jsx';
@@ -28,6 +29,30 @@ import { SettingsView } from './views/SettingsView.jsx';
 import { TodayView } from './views/TodayView.jsx';
 
 const STORAGE_KEY = 'resident_app_v8';
+
+const EXAM_DEFAULT_COURSE = {
+  fcps1: 'course-rv-shock',
+  mrcp1: 'course-mrcp-acute',
+  usmle2: 'course-step2-traps',
+  plab1: 'course-ukmla-nice',
+};
+
+function createAllCourseStates() {
+  const map = {};
+  SHORT_COURSES.forEach((c) => {
+    map[c.id] = {
+      activeChapterId: c.chapters[0]?.id || '',
+      videoPlaying: false,
+      videoTimeSec: c.chapters[0]?.time || 0,
+      videoSpeed: 1.25,
+      trimSilences: true,
+      audioOnly: false,
+      buzzMode: false,
+      inlineCheckPicked: null,
+    };
+  });
+  return map;
+}
 
 function loadPrefs() {
   try {
@@ -50,6 +75,7 @@ function loadPrefs() {
 function getInitialRouteFromQuery() {
   try {
     const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'chat') return { activeTab: 'chat', labSubTab: 'arena' };
     if (tab === 'forum') return { activeTab: 'lab', labSubTab: 'forum' };
     if (tab === 'lab') return { activeTab: 'lab', labSubTab: 'arena' };
     if (tab === 'library') return { activeTab: 'library', labSubTab: 'arena' };
@@ -189,6 +215,11 @@ export function App() {
   const initRoute = useRef(getInitialRouteFromQuery()).current;
   const [activeTab, setActiveTab] = useState(initRoute.activeTab);
   const [lastMainTab, setLastMainTab] = useState(initRoute.activeTab);
+  const [lastNonChatTab, setLastNonChatTab] = useState(
+    initRoute.activeTab === 'chat' ? 'today' : initRoute.activeTab
+  );
+  const [activeChatRoom, setActiveChatRoom] = useState(null);
+  const [courseStates, setCourseStates] = useState(createAllCourseStates);
   const [practiceStage, setPracticeStage] = useState('hub'); // 'hub' | 'question' | 'mock-sim'
   const [hubSection, setHubSection] = useState('practice'); // 'practice' | 'mocks'
   const [labSubTab, setLabSubTab] = useState(initRoute.labSubTab); // 'arena' | 'forum'
@@ -222,7 +253,9 @@ export function App() {
   const dailyGoal = dailyGoals[activeExamId] || exam.dailyGoal;
   const countdown = computeCountdown(examDates[activeExamId], nowMs);
   const isMockSim = activeTab === 'lab' && practiceStage === 'mock-sim';
+  const isChatFullScreen = activeTab === 'chat';
   const isAccountActive = activeTab === 'profile' || activeTab === 'settings';
+  const unreadChatCount = forumChats.reduce((sum, c) => sum + (c.unread || 0), 0);
   const currentMockQ = exam.questions[es.mockIndex] || exam.questions[0];
   const mockRemainingSec = es.mockEndTimeMs
     ? Math.max(0, Math.round((es.mockEndTimeMs - nowMs) / 1000))
@@ -298,11 +331,11 @@ export function App() {
   ]);
 
   useEffect(() => {
-    document.body.style.overflow = sheet || viewerMedia || examModalOpen ? 'hidden' : '';
+    document.body.style.overflow = sheet || viewerMedia || examModalOpen || isChatFullScreen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [sheet, viewerMedia, examModalOpen]);
+  }, [sheet, viewerMedia, examModalOpen, isChatFullScreen]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -367,6 +400,33 @@ export function App() {
     [activeExamId]
   );
 
+  const updateCourseState = useCallback((courseId, updater) => {
+    setCourseStates((prev) => ({
+      ...prev,
+      [courseId]: updater(prev[courseId] || {}),
+    }));
+  }, []);
+
+  const pauseAllVideos = useCallback(() => {
+    setCourseStates((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      Object.keys(next).forEach((id) => {
+        if (next[id]?.videoPlaying) {
+          next[id] = { ...next[id], videoPlaying: false };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const activeCourseId =
+    activeTab === 'library' && libraryRoute.view === 'course'
+      ? libraryRoute.courseId || EXAM_DEFAULT_COURSE[activeExamId] || SHORT_COURSES[0].id
+      : null;
+  const activeCoursePlaying = activeCourseId ? Boolean(courseStates[activeCourseId]?.videoPlaying) : false;
+
   useEffect(() => {
     const timer = setInterval(() => {
       const currentNow = Date.now();
@@ -377,21 +437,24 @@ export function App() {
         if (!es.submitted[curQ.id]) {
           updateExamState((prev) => ({ ...prev, qElapsedSec: prev.qElapsedSec + 1 }));
         }
-      } else if (activeTab === 'learn' && es.videoPlaying) {
-        updateExamState((prev) => {
-          const inc = prev.videoSpeed * (prev.trimSilences ? 1.15 : 1);
-          const nextTime = Math.min(exam.lecture.totalSeconds, prev.videoTimeSec + inc);
-          let matched = exam.lecture.chapters[0].id;
-          exam.lecture.chapters.forEach((ch) => {
-            if (nextTime >= ch.time) matched = ch.id;
+      } else if (activeCourseId && activeCoursePlaying) {
+        const courseObj = SHORT_COURSES.find((c) => c.id === activeCourseId);
+        if (courseObj) {
+          updateCourseState(activeCourseId, (prev) => {
+            const inc = (prev.videoSpeed || 1.25) * (prev.trimSilences ? 1.15 : 1);
+            const nextTime = Math.min(courseObj.totalSeconds, (prev.videoTimeSec || 0) + inc);
+            let matched = courseObj.chapters[0]?.id || '';
+            courseObj.chapters.forEach((ch) => {
+              if (nextTime >= ch.time) matched = ch.id;
+            });
+            return {
+              ...prev,
+              videoTimeSec: nextTime,
+              videoPlaying: nextTime < courseObj.totalSeconds,
+              activeChapterId: matched,
+            };
           });
-          return {
-            ...prev,
-            videoTimeSec: nextTime,
-            videoPlaying: nextTime < exam.lecture.totalSeconds,
-            activeChapterId: matched,
-          };
-        });
+        }
       } else if (isMockSim && es.mockEndTimeMs) {
         const rem = Math.max(0, Math.round((es.mockEndTimeMs - currentNow) / 1000));
         if (rem === 0) {
@@ -402,11 +465,36 @@ export function App() {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [activeTab, practiceStage, exam, es.currentQIndex, es.submitted, es.videoPlaying, es.mockEndTimeMs, isMockSim, updateExamState]);
+  }, [
+    activeTab,
+    practiceStage,
+    exam,
+    es.currentQIndex,
+    es.submitted,
+    es.mockEndTimeMs,
+    isMockSim,
+    activeCourseId,
+    activeCoursePlaying,
+    updateExamState,
+    updateCourseState,
+  ]);
+
+  const handleMarkChatRead = useCallback((chatId) => {
+    setForumChats((prev) =>
+      prev.map((c) => (c.id === chatId && c.unread > 0 ? { ...c, unread: 0 } : c))
+    );
+  }, []);
 
   const switchTab = (tab) => {
-    if (tab !== 'learn' && es.videoPlaying) {
-      updateExamState((prev) => ({ ...prev, videoPlaying: false }));
+    pauseAllVideos();
+    if (tab === 'chat') {
+      if (activeTab !== 'chat' && activeTab !== 'profile' && activeTab !== 'settings') {
+        setLastNonChatTab(activeTab);
+      }
+      setActiveChatRoom(null);
+      setSheet(null);
+      setActiveTab('chat');
+      return;
     }
     if (tab === 'lab') {
       // Never load a question automatically — always open the Lab Practice & Mocks Hub menu
@@ -418,31 +506,89 @@ export function App() {
     }
     if (tab !== 'profile' && tab !== 'settings') {
       setLastMainTab(tab);
+      setLastNonChatTab(tab);
     }
     setSheet(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const openLearnCourse = (courseId, chapterId = null) => {
+    const resolvedId = courseId || EXAM_DEFAULT_COURSE[activeExamId] || SHORT_COURSES[0].id;
+    const courseObj = SHORT_COURSES.find((c) => c.id === resolvedId) || SHORT_COURSES[0];
+    pauseAllVideos();
+    if (chapterId) {
+      const ch = courseObj.chapters.find((item) => item.id === chapterId) || courseObj.chapters[0];
+      if (ch) {
+        updateCourseState(courseObj.id, (prev) => ({
+          ...prev,
+          activeChapterId: ch.id,
+          videoTimeSec: ch.time,
+          videoPlaying: true,
+        }));
+      }
+    }
+    setLibraryRoute({ view: 'course', tab: 'courses', courseId: courseObj.id });
+    setLastMainTab('library');
+    setLastNonChatTab('library');
+    setSheet(null);
+    setActiveTab('library');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const openChatRoom = useCallback(
+    (chatId, threadId = 'general') => {
+      pauseAllVideos();
+      if (activeTab !== 'chat' && activeTab !== 'profile' && activeTab !== 'settings') {
+        setLastNonChatTab(activeTab);
+      }
+      setActiveChatRoom({ chatId, threadId });
+      handleMarkChatRead(chatId);
+      setSheet(null);
+      setActiveTab('chat');
+    },
+    [activeTab, pauseAllVideos, handleMarkChatRead]
+  );
+
+  const openChatInbox = useCallback(() => {
+    pauseAllVideos();
+    if (activeTab !== 'chat' && activeTab !== 'profile' && activeTab !== 'settings') {
+      setLastNonChatTab(activeTab);
+    }
+    setActiveChatRoom(null);
+    setSheet(null);
+    setActiveTab('chat');
+  }, [activeTab, pauseAllVideos]);
+
   const openForum = (focus = { subTab: 'feed' }) => {
+    if (focus?.subTab === 'chats' && focus?.targetId) {
+      openChatRoom(focus.targetId, focus.threadId || 'general');
+      return;
+    }
+    pauseAllVideos();
     setLabSubTab('forum');
     setPracticeStage('hub');
     setForumFocus(focus);
     setLastMainTab('lab');
+    setLastNonChatTab('lab');
     setActiveTab('lab');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openBookStore = () => {
+    pauseAllVideos();
     setLibraryRoute({ view: 'store', tab: 'books' });
     setLastMainTab('library');
+    setLastNonChatTab('library');
     setActiveTab('library');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openBookDetailFromHome = (bookId) => {
+    pauseAllVideos();
     setLibraryRoute({ view: 'book-detail', bookId, returnTo: 'store' });
     setLastMainTab('library');
+    setLastNonChatTab('library');
     setActiveTab('library');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
@@ -831,13 +977,13 @@ export function App() {
     showToast('Saved to Rapid Recall & Library Notes');
   };
 
-  const handleSaveChapterNote = (ch) => {
+  const handleSaveChapterNote = (ch, course) => {
     const plain = ch.html.replace(/<[^>]+>/g, '');
     handleSaveLabNote({
       title: ch.title,
-      topic: 'Cardiology',
+      topic: course?.category || 'Cardiology',
       tag: `${exam.shortName} · Lecture`,
-      source: `Learn · ${ch.label}`,
+      source: course ? `${course.title} · ${ch.label}` : `Learn · ${ch.label}`,
       body: plain,
     });
     showToast('Chapter saved to Library → Notes');
@@ -933,14 +1079,8 @@ export function App() {
             className="btn-primary"
             style={{ width: '100%' }}
             onClick={() => {
-              updateExamState((prev) => ({
-                ...prev,
-                activeChapterId: ch.id,
-                videoTimeSec: ch.time,
-                videoPlaying: true,
-              }));
               setSheet(null);
-              switchTab('learn');
+              openLearnCourse(EXAM_DEFAULT_COURSE[activeExamId], ch.id);
             }}
           >
             Open Lecture at {ch.label}
@@ -1000,314 +1140,329 @@ export function App() {
 
   return (
     <>
-      <TopBar
-        exam={exam}
-        doctorName={doctorName}
-        avatarSrc={activeAvatarSrc}
-        countdown={countdown}
-        isAccountActive={isAccountActive}
-        isMockSim={isMockSim}
-        mockTimerSec={mockRemainingSec}
-        mockFlagged={Boolean(es.mockFlagged[currentMockQ.id])}
-        onHome={() => switchTab('today')}
-        onOpenExamDateModal={openExamDateModal}
-        onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
-        onOpenProfile={() => switchTab(activeTab === 'profile' ? 'settings' : 'profile')}
-        onOpenLabs={() => setSheet({ type: 'labs' })}
-        onToggleMockFlag={() =>
-          updateExamState((prev) => ({
-            ...prev,
-            mockFlagged: {
-              ...prev.mockFlagged,
-              [currentMockQ.id]: !prev.mockFlagged[currentMockQ.id],
-            },
-          }))
-        }
-        onEndMock={finishMockSimulation}
-      />
+      {!isChatFullScreen && (
+        <TopBar
+          exam={exam}
+          doctorName={doctorName}
+          avatarSrc={activeAvatarSrc}
+          countdown={countdown}
+          isAccountActive={isAccountActive}
+          isMockSim={isMockSim}
+          mockTimerSec={mockRemainingSec}
+          mockFlagged={Boolean(es.mockFlagged[currentMockQ.id])}
+          onHome={() => switchTab('today')}
+          onOpenExamDateModal={openExamDateModal}
+          onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
+          onOpenProfile={() => switchTab(activeTab === 'profile' ? 'settings' : 'profile')}
+          onOpenLabs={() => setSheet({ type: 'labs' })}
+          onToggleMockFlag={() =>
+            updateExamState((prev) => ({
+              ...prev,
+              mockFlagged: {
+                ...prev.mockFlagged,
+                [currentMockQ.id]: !prev.mockFlagged[currentMockQ.id],
+              },
+            }))
+          }
+          onEndMock={finishMockSimulation}
+        />
+      )}
 
-      <main className="app-main" id="app-main">
-        {activeTab === 'today' && (
-          <TodayView
-            doctorName={doctorName}
-            exam={exam}
-            es={es}
-            dailyGoal={dailyGoal}
-            countdown={countdown}
-            offlineMode={offlineMode}
-            ownedBookIds={ownedBookIds}
-            forumPosts={forumPosts}
-            forumChats={forumChats}
-            forumComps={forumComps}
-            onStartPractice={launchPracticeQuestion}
-            onOpenLearn={() => switchTab('learn')}
-            onStartMock={startMockSimulation}
-            onOpenForum={openForum}
-            onOpenBookStore={openBookStore}
-            onOpenBookDetail={openBookDetailFromHome}
-            onFlipRecall={() => updateExamState((prev) => ({ ...prev, recallFlipped: true }))}
-            onRateRecall={(rating) => {
-              showToast(
-                rating === 'again'
-                  ? 'Re-queued in 10 min'
-                  : rating === 'good'
-                  ? 'Scheduled for tomorrow'
-                  : 'Scheduled in 4 days'
-              );
-              updateExamState((prev) => ({
-                ...prev,
-                recallIndex: (prev.recallIndex + 1) % prev.recallCards.length,
-                recallFlipped: false,
-              }));
-            }}
-          />
-        )}
+      {isChatFullScreen ? (
+        <ChatView
+          exam={exam}
+          doctorName={doctorName}
+          doctorAvatar={doctorAvatar}
+          chats={forumChats}
+          initialChatRoom={activeChatRoom}
+          onClearInitialChatRoom={() => setActiveChatRoom(null)}
+          onExitChat={() => switchTab(lastNonChatTab === 'chat' ? 'today' : lastNonChatTab)}
+          onCreateChatGroup={handleCreateChatGroup}
+          onStartDirectChat={handleStartDirectChat}
+          onAddChatTopic={handleAddChatTopic}
+          onStartInChatComp={handleStartInChatComp}
+          onSendChatMsg={handleSendChatMsg}
+          onMarkChatRead={handleMarkChatRead}
+          onRecordInChatCompScore={handleRecordInChatCompScore}
+          showToast={showToast}
+        />
+      ) : (
+        <main className="app-main" id="app-main">
+          {activeTab === 'today' && (
+            <TodayView
+              doctorName={doctorName}
+              exam={exam}
+              es={es}
+              dailyGoal={dailyGoal}
+              countdown={countdown}
+              offlineMode={offlineMode}
+              ownedBookIds={ownedBookIds}
+              forumPosts={forumPosts}
+              forumChats={forumChats}
+              forumComps={forumComps}
+              onStartPractice={launchPracticeQuestion}
+              onOpenLearn={() => openLearnCourse()}
+              onStartMock={startMockSimulation}
+              onOpenForum={openForum}
+              onOpenBookStore={openBookStore}
+              onOpenBookDetail={openBookDetailFromHome}
+              onFlipRecall={() => updateExamState((prev) => ({ ...prev, recallFlipped: true }))}
+              onRateRecall={(rating) => {
+                showToast(
+                  rating === 'again'
+                    ? 'Re-queued in 10 min'
+                    : rating === 'good'
+                    ? 'Scheduled for tomorrow'
+                    : 'Scheduled in 4 days'
+                );
+                updateExamState((prev) => ({
+                  ...prev,
+                  recallIndex: (prev.recallIndex + 1) % prev.recallCards.length,
+                  recallFlipped: false,
+                }));
+              }}
+            />
+          )}
 
-        {activeTab === 'lab' && practiceStage === 'hub' && (
-          <>
-            <div className="lab-mode-switch anim-stagger" style={{ '--d': '0ms' }}>
-              <button
-                type="button"
-                id="lab-tab-arena"
-                className={`lab-mode-tab ${labSubTab === 'arena' ? 'active' : ''}`}
-                onClick={() => setLabSubTab('arena')}
-              >
-                Practice &amp; Mocks
-              </button>
-              <button
-                type="button"
-                id="lab-tab-forum"
-                className={`lab-mode-tab ${labSubTab === 'forum' ? 'active' : ''}`}
-                onClick={() => setLabSubTab('forum')}
-              >
-                <span>
-                  Resident <em className="forum-word-serif">Forum</em>
-                </span>
-                <span className="pulse-dot forum-tab-dot" />
-              </button>
-            </div>
+          {activeTab === 'lab' && practiceStage === 'hub' && (
+            <>
+              <div className="lab-mode-switch anim-stagger" style={{ '--d': '0ms' }}>
+                <button
+                  type="button"
+                  id="lab-tab-arena"
+                  className={`lab-mode-tab ${labSubTab === 'arena' ? 'active' : ''}`}
+                  onClick={() => setLabSubTab('arena')}
+                >
+                  Practice &amp; Mocks
+                </button>
+                <button
+                  type="button"
+                  id="lab-tab-forum"
+                  className={`lab-mode-tab ${labSubTab === 'forum' ? 'active' : ''}`}
+                  onClick={() => setLabSubTab('forum')}
+                >
+                  <span>
+                    Resident <em className="forum-word-serif">Forum</em>
+                  </span>
+                  <span className="pulse-dot forum-tab-dot" />
+                </button>
+              </div>
 
-            {labSubTab === 'arena' ? (
-              <PracticeHubView
-                exam={exam}
-                es={es}
-                dailyGoal={dailyGoal}
-                hubSection={hubSection}
-                onChangeHubSection={setHubSection}
-                onLaunchPractice={launchPracticeQuestion}
-                onLaunchMockSim={startMockSimulation}
-                onOpenLearn={() => switchTab('learn')}
-                onOpenLabs={() => setSheet({ type: 'labs' })}
-              />
-            ) : (
-              <ForumView
-                exam={exam}
-                doctorName={doctorName}
-                doctorAvatar={doctorAvatar}
-                posts={forumPosts}
-                chats={forumChats}
-                comps={forumComps}
-                upvotedPosts={upvotedPosts}
-                forumFocus={forumFocus}
-                onClearFocus={() => setForumFocus(null)}
-                onCreatePost={handleCreateForumPost}
-                onToggleUpvote={handleToggleForumUpvote}
-                onAddReply={handleAddForumReply}
-                onCreateChatGroup={handleCreateChatGroup}
-                onStartDirectChat={handleStartDirectChat}
-                onAddChatTopic={handleAddChatTopic}
-                onStartInChatComp={handleStartInChatComp}
-                onSendChatMsg={handleSendChatMsg}
-                onRecordInChatCompScore={handleRecordInChatCompScore}
-                onCreateStandaloneComp={handleCreateStandaloneComp}
-                onSendCompMsg={handleSendCompMsg}
-                onRecordCompScore={handleRecordCompScore}
-                onSaveTipToNotes={(post, author) =>
-                  handleSaveLabNote({
-                    title: post.title,
-                    topic: 'Cardiology',
-                    tag: `${post.examTag} · Forum Tip`,
-                    source: `Resident Forum · ${author.name}`,
-                    body: post.body,
-                  })
-                }
-                showToast={showToast}
-              />
-            )}
-          </>
-        )}
+              {labSubTab === 'arena' ? (
+                <PracticeHubView
+                  exam={exam}
+                  es={es}
+                  dailyGoal={dailyGoal}
+                  hubSection={hubSection}
+                  onChangeHubSection={setHubSection}
+                  onLaunchPractice={launchPracticeQuestion}
+                  onLaunchMockSim={startMockSimulation}
+                  onOpenLearn={() => openLearnCourse()}
+                  onOpenLabs={() => setSheet({ type: 'labs' })}
+                />
+              ) : (
+                <ForumView
+                  exam={exam}
+                  doctorName={doctorName}
+                  doctorAvatar={doctorAvatar}
+                  posts={forumPosts}
+                  chats={forumChats}
+                  comps={forumComps}
+                  upvotedPosts={upvotedPosts}
+                  forumFocus={forumFocus}
+                  onClearFocus={() => setForumFocus(null)}
+                  onCreatePost={handleCreateForumPost}
+                  onToggleUpvote={handleToggleForumUpvote}
+                  onAddReply={handleAddForumReply}
+                  onStartDirectChat={handleStartDirectChat}
+                  onStartInChatComp={handleStartInChatComp}
+                  onCreateStandaloneComp={handleCreateStandaloneComp}
+                  onSendCompMsg={handleSendCompMsg}
+                  onRecordCompScore={handleRecordCompScore}
+                  onOpenChatRoom={openChatRoom}
+                  onOpenChatInbox={openChatInbox}
+                  onSaveTipToNotes={(post, author) =>
+                    handleSaveLabNote({
+                      title: post.title,
+                      topic: 'Cardiology',
+                      tag: `${post.examTag} · Forum Tip`,
+                      source: `Resident Forum · ${author.name}`,
+                      body: post.body,
+                    })
+                  }
+                  showToast={showToast}
+                />
+              )}
+            </>
+          )}
 
-        {activeTab === 'lab' && practiceStage === 'question' && (
-          <PracticeView
-            exam={exam}
-            es={es}
-            theme={theme}
-            doctorName={doctorName}
-            doctorAvatar={doctorAvatar}
-            onUpdateExamState={updateExamState}
-            onBackToHub={() => {
-              setPracticeStage('hub');
-              setHubSection('practice');
-              window.scrollTo({ top: 0, behavior: 'instant' });
-            }}
-            onOpenLabs={() => setSheet({ type: 'labs' })}
-            onOpenReader={() => setSheet({ type: 'reader' })}
-            onOpenMedia={(media) => setViewerMedia(media)}
-            onOpenPeekStem={(q) => setSheet({ type: 'peek', payload: q })}
-            onOpenConcept={(q) => setSheet({ type: 'concept', payload: q })}
-            onSavePearl={handleSavePearl}
-            onGoMastery={() => switchTab('mastery')}
-            showToast={showToast}
-          />
-        )}
+          {activeTab === 'lab' && practiceStage === 'question' && (
+            <PracticeView
+              exam={exam}
+              es={es}
+              theme={theme}
+              doctorName={doctorName}
+              doctorAvatar={doctorAvatar}
+              onUpdateExamState={updateExamState}
+              onBackToHub={() => {
+                setPracticeStage('hub');
+                setHubSection('practice');
+                window.scrollTo({ top: 0, behavior: 'instant' });
+              }}
+              onOpenLabs={() => setSheet({ type: 'labs' })}
+              onOpenReader={() => setSheet({ type: 'reader' })}
+              onOpenMedia={(media) => setViewerMedia(media)}
+              onOpenPeekStem={(q) => setSheet({ type: 'peek', payload: q })}
+              onOpenConcept={(q) => setSheet({ type: 'concept', payload: q })}
+              onSavePearl={handleSavePearl}
+              onGoMastery={() => switchTab('mastery')}
+              showToast={showToast}
+            />
+          )}
 
-        {activeTab === 'lab' && practiceStage === 'mock-sim' && (
-          <MocksView
-            exam={exam}
-            es={es}
-            onFinishMock={finishMockSimulation}
-            onUpdateExamState={updateExamState}
-          />
-        )}
+          {activeTab === 'lab' && practiceStage === 'mock-sim' && (
+            <MocksView
+              exam={exam}
+              es={es}
+              onFinishMock={finishMockSimulation}
+              onUpdateExamState={updateExamState}
+            />
+          )}
 
-        {activeTab === 'learn' && (
-          <LearnView
-            exam={exam}
-            es={es}
-            onUpdateExamState={updateExamState}
-            onOpenGlossary={(term) => setSheet({ type: 'glossary', payload: term })}
-            onSaveChapterNote={handleSaveChapterNote}
-            showToast={showToast}
-          />
-        )}
+          {activeTab === 'library' && (
+            <LibraryView
+              activeExamId={activeExamId}
+              notes={labNotes}
+              ownedBookIds={ownedBookIds}
+              bookVotes={bookVotes}
+              libraryRoute={libraryRoute}
+              courseStates={courseStates}
+              onSetLibraryRoute={setLibraryRoute}
+              onUpdateCourseState={updateCourseState}
+              onOpenGlossary={(term) => setSheet({ type: 'glossary', payload: term })}
+              onSaveChapterNote={handleSaveChapterNote}
+              onToggleBookVote={handleToggleBookVote}
+              onSaveNote={handleSaveLabNote}
+              onTogglePinNote={handleTogglePinNote}
+              onDeleteNote={handleDeleteNote}
+              onBuyBook={handleBuyBook}
+              showToast={showToast}
+            />
+          )}
 
-        {activeTab === 'library' && (
-          <LibraryView
-            activeExamId={activeExamId}
-            notes={labNotes}
-            ownedBookIds={ownedBookIds}
-            bookVotes={bookVotes}
-            libraryRoute={libraryRoute}
-            onSetLibraryRoute={setLibraryRoute}
-            onToggleBookVote={handleToggleBookVote}
-            onSaveNote={handleSaveLabNote}
-            onTogglePinNote={handleTogglePinNote}
-            onDeleteNote={handleDeleteNote}
-            onBuyBook={handleBuyBook}
-            showToast={showToast}
-          />
-        )}
+          {activeTab === 'mastery' && (
+            <MasteryView
+              exam={exam}
+              es={es}
+              onSelectCell={(key) => updateExamState((prev) => ({ ...prev, selectedHmCell: key }))}
+              onDrillQuestion={(targetQ) => {
+                const idx = exam.questions.findIndex((q) => q.id === targetQ);
+                launchPracticeQuestion(idx >= 0 ? idx : 0);
+              }}
+              showToast={showToast}
+            />
+          )}
 
-        {activeTab === 'mastery' && (
-          <MasteryView
-            exam={exam}
-            es={es}
-            onSelectCell={(key) => updateExamState((prev) => ({ ...prev, selectedHmCell: key }))}
-            onDrillQuestion={(targetQ) => {
-              const idx = exam.questions.findIndex((q) => q.id === targetQ);
-              launchPracticeQuestion(idx >= 0 ? idx : 0);
-            }}
-            showToast={showToast}
-          />
-        )}
+          {activeTab === 'profile' && (
+            <ProfileView
+              doctorName={doctorName}
+              doctorRole={doctorRole}
+              doctorHospital={doctorHospital}
+              doctorAvatar={doctorAvatar}
+              activeExamId={activeExamId}
+              ownedExams={ownedExams}
+              byExam={byExam}
+              examDates={examDates}
+              labNotesCount={labNotes.length}
+              ownedBooksCount={ownedBookIds.length}
+              onSaveProfile={({ name, role, hospital, avatar }) => {
+                setDoctorName(name);
+                setDoctorRole(role);
+                setDoctorHospital(hospital);
+                if (avatar) setDoctorAvatar(avatar);
+                showToast(`Profile updated for ${name}`);
+              }}
+              onBack={() => switchTab(lastMainTab === 'chat' ? lastNonChatTab : lastMainTab)}
+              onOpenSettings={() => switchTab('settings')}
+              onSelectExam={selectExam}
+              onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
+              onJumpTab={(t) => switchTab(t)}
+              onOpenMocksHub={() => {
+                setHubSection('mocks');
+                setPracticeStage('hub');
+                setLastMainTab('lab');
+                setLastNonChatTab('lab');
+                setActiveTab('lab');
+                window.scrollTo({ top: 0, behavior: 'instant' });
+              }}
+            />
+          )}
 
-        {activeTab === 'profile' && (
-          <ProfileView
-            doctorName={doctorName}
-            doctorRole={doctorRole}
-            doctorHospital={doctorHospital}
-            doctorAvatar={doctorAvatar}
-            activeExamId={activeExamId}
-            ownedExams={ownedExams}
-            byExam={byExam}
-            examDates={examDates}
-            labNotesCount={labNotes.length}
-            ownedBooksCount={ownedBookIds.length}
-            onSaveProfile={({ name, role, hospital, avatar }) => {
-              setDoctorName(name);
-              setDoctorRole(role);
-              setDoctorHospital(hospital);
-              if (avatar) setDoctorAvatar(avatar);
-              showToast(`Profile updated for ${name}`);
-            }}
-            onBack={() => switchTab(lastMainTab)}
-            onOpenSettings={() => switchTab('settings')}
-            onSelectExam={selectExam}
-            onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
-            onJumpTab={(t) => switchTab(t)}
-            onOpenMocksHub={() => {
-              setHubSection('mocks');
-              setPracticeStage('hub');
-              setLastMainTab('lab');
-              setActiveTab('lab');
-              window.scrollTo({ top: 0, behavior: 'instant' });
-            }}
-          />
-        )}
-
-        {activeTab === 'settings' && (
-          <SettingsView
-            doctorName={doctorName}
-            avatarSrc={activeAvatarSrc}
-            exam={exam}
-            examDate={examDates[activeExamId]}
-            countdown={countdown}
-            dailyGoal={dailyGoal}
-            theme={theme}
-            stemSize={stemSize}
-            labUnit={labUnit}
-            offlineMode={offlineMode}
-            trimSilences={es.trimSilences}
-            reminderOn={reminderOn}
-            onBack={() => switchTab(lastMainTab)}
-            onOpenProfile={() => switchTab('profile')}
-            onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
-            onOpenExamDateModal={openExamDateModal}
-            onChangeDailyGoal={(g) => {
-              setDailyGoals((prev) => ({ ...prev, [activeExamId]: g }));
-              showToast(`Daily goal set to ${g} Qs`);
-            }}
-            onChangeTheme={setTheme}
-            onChangeStemSize={setStemSize}
-            onChangeLabUnit={setLabUnit}
-            onToggleOffline={() => {
-              setOfflineMode((prev) => {
-                const next = !prev;
-                showToast(next ? 'Offline ward mode enabled' : 'Back online');
-                return next;
-              });
-            }}
-            onToggleTrim={() =>
-              updateExamState((prev) => {
-                const next = !prev.trimSilences;
-                showToast(next ? 'Silence trimming on' : 'Original lecture pacing');
-                return { ...prev, trimSilences: next };
-              })
-            }
-            onToggleReminder={() => {
-              setReminderOn((prev) => {
-                const next = !prev;
-                showToast(next ? 'Evening reminder enabled' : 'Reminder paused');
-                return next;
-              });
-            }}
-            pwaInstalled={pwaInstalled}
-            pwaPromptReady={Boolean(deferredPrompt)}
-            onInstallPwa={handleInstallPwa}
-            onResetCurrentExam={() => {
-              setByExam((prev) => ({
-                ...prev,
-                [activeExamId]: createInitialExamState(activeExamId),
-              }));
-              showToast(`${exam.shortName} demo progress reset`);
-            }}
-          />
-        )}
-      </main>
+          {activeTab === 'settings' && (
+            <SettingsView
+              doctorName={doctorName}
+              avatarSrc={activeAvatarSrc}
+              exam={exam}
+              examDate={examDates[activeExamId]}
+              countdown={countdown}
+              dailyGoal={dailyGoal}
+              theme={theme}
+              stemSize={stemSize}
+              labUnit={labUnit}
+              offlineMode={offlineMode}
+              trimSilences={es.trimSilences}
+              reminderOn={reminderOn}
+              onBack={() => switchTab(lastMainTab === 'chat' ? lastNonChatTab : lastMainTab)}
+              onOpenProfile={() => switchTab('profile')}
+              onOpenExamSwitcher={() => setSheet({ type: 'exams' })}
+              onOpenExamDateModal={openExamDateModal}
+              onChangeDailyGoal={(g) => {
+                setDailyGoals((prev) => ({ ...prev, [activeExamId]: g }));
+                showToast(`Daily goal set to ${g} Qs`);
+              }}
+              onChangeTheme={setTheme}
+              onChangeStemSize={setStemSize}
+              onChangeLabUnit={setLabUnit}
+              onToggleOffline={() => {
+                setOfflineMode((prev) => {
+                  const next = !prev;
+                  showToast(next ? 'Offline ward mode enabled' : 'Back online');
+                  return next;
+                });
+              }}
+              onToggleTrim={() =>
+                updateExamState((prev) => {
+                  const next = !prev.trimSilences;
+                  showToast(next ? 'Silence trimming on' : 'Original lecture pacing');
+                  return { ...prev, trimSilences: next };
+                })
+              }
+              onToggleReminder={() => {
+                setReminderOn((prev) => {
+                  const next = !prev;
+                  showToast(next ? 'Evening reminder enabled' : 'Reminder paused');
+                  return next;
+                });
+              }}
+              pwaInstalled={pwaInstalled}
+              pwaPromptReady={Boolean(deferredPrompt)}
+              onInstallPwa={handleInstallPwa}
+              onResetCurrentExam={() => {
+                setByExam((prev) => ({
+                  ...prev,
+                  [activeExamId]: createInitialExamState(activeExamId),
+                }));
+                showToast(`${exam.shortName} demo progress reset`);
+              }}
+            />
+          )}
+        </main>
+      )}
 
       <BottomNav
         activeTab={isAccountActive ? '' : activeTab}
-        hidden={isMockSim}
+        hidden={isMockSim || isChatFullScreen}
+        unreadChatCount={unreadChatCount}
         onSelect={switchTab}
       />
 
