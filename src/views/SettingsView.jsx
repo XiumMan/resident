@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BellRinging,
   CalendarCheck,
+  DeviceMobile,
   CaretRight,
   Flask,
   GraduationCap,
@@ -48,6 +49,9 @@ export function SettingsView({
   onToggleOffline,
   onToggleTrim,
   onToggleReminder,
+  pwaInstalled,
+  pwaPromptReady,
+  onInstallPwa,
   onResetCurrentExam,
 }) {
   return (
@@ -281,6 +285,31 @@ export function SettingsView({
             onClick={onToggleReminder}
           />
         </div>
+
+        <button
+          type="button"
+          className="ios-row"
+          id="btn-install-pwa"
+          onClick={onInstallPwa}
+        >
+          <span className="ios-icon bg-blue">
+            <DeviceMobile size={15} weight="fill" />
+          </span>
+          <span className="ios-row-body">
+            <span className="ios-row-title" style={{ display: 'block' }}>Install App (PWA)</span>
+            <span className="ios-row-sub" style={{ display: 'block' }}>
+              {pwaInstalled
+                ? 'Installed on this device'
+                : pwaPromptReady
+                ? 'Ready for one-tap install'
+                : 'Add to Home Screen for offline use'}
+            </span>
+          </span>
+          <span className="ios-row-trailing">
+            <span>{pwaInstalled ? 'Active' : 'Install'}</span>
+            <CaretRight size={14} weight="bold" />
+          </span>
+        </button>
       </div>
 
       {/* Group 4: Reset */}

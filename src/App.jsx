@@ -8,8 +8,15 @@ import { MediaViewer } from './components/MediaViewer.jsx';
 import { ReaderSheet } from './components/ReaderSheet.jsx';
 import { TopBar } from './components/TopBar.jsx';
 import { EXAMS, GLOSSARY } from './data/exams.js';
+import {
+  COMP_QUESTION_TEMPLATES,
+  INITIAL_FORUM_CHATS,
+  INITIAL_FORUM_POSTS,
+  INITIAL_STANDALONE_COMPS,
+} from './data/forumData.js';
 import { INITIAL_LIBRARY_NOTES, LIBRARY_BOOKS, buildStructuredNoteFromPlain } from './data/libraryData.js';
 import { AVATARS } from './data/media.js';
+import { ForumView } from './views/ForumView.jsx';
 import { LibraryView } from './views/LibraryView.jsx';
 import { LearnView } from './views/LearnView.jsx';
 import { MasteryView } from './views/MasteryView.jsx';
@@ -20,13 +27,14 @@ import { ProfileView } from './views/ProfileView.jsx';
 import { SettingsView } from './views/SettingsView.jsx';
 import { TodayView } from './views/TodayView.jsx';
 
-const STORAGE_KEY = 'resident_app_v7';
+const STORAGE_KEY = 'resident_app_v8';
 
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw) || {};
-    // Migrate user profile/exam prefs from v6 while seeding new full multi-section notes
+    const v7 = localStorage.getItem('resident_app_v7');
+    if (v7) return JSON.parse(v7) || {};
     const prevRaw = localStorage.getItem('resident_app_v6');
     if (prevRaw) {
       const prev = JSON.parse(prevRaw) || {};
@@ -37,6 +45,18 @@ function loadPrefs() {
   } catch {
     return {};
   }
+}
+
+function getInitialRouteFromQuery() {
+  try {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'forum') return { activeTab: 'lab', labSubTab: 'forum' };
+    if (tab === 'lab') return { activeTab: 'lab', labSubTab: 'arena' };
+    if (tab === 'library') return { activeTab: 'library', labSubTab: 'arena' };
+  } catch {
+    // ignore
+  }
+  return { activeTab: 'today', labSubTab: 'arena' };
 }
 
 function computeCountdown(isoDate, nowMs) {
@@ -166,10 +186,29 @@ export function App() {
     EXAMS[saved.activeExam && EXAMS[saved.activeExam] ? saved.activeExam : 'fcps1'].defaultLabUnit
   );
 
-  const [activeTab, setActiveTab] = useState('today');
-  const [lastMainTab, setLastMainTab] = useState('today');
+  const initRoute = useRef(getInitialRouteFromQuery()).current;
+  const [activeTab, setActiveTab] = useState(initRoute.activeTab);
+  const [lastMainTab, setLastMainTab] = useState(initRoute.activeTab);
   const [practiceStage, setPracticeStage] = useState('hub'); // 'hub' | 'question' | 'mock-sim'
   const [hubSection, setHubSection] = useState('practice'); // 'practice' | 'mocks'
+  const [labSubTab, setLabSubTab] = useState(initRoute.labSubTab); // 'arena' | 'forum'
+  const [forumFocus, setForumFocus] = useState(null);
+
+  const [forumPosts, setForumPosts] = useState(
+    Array.isArray(saved.forumPosts) && saved.forumPosts.length > 0 ? saved.forumPosts : INITIAL_FORUM_POSTS
+  );
+  const [forumChats, setForumChats] = useState(
+    Array.isArray(saved.forumChats) && saved.forumChats.length > 0 ? saved.forumChats : INITIAL_FORUM_CHATS
+  );
+  const [forumComps, setForumComps] = useState(
+    Array.isArray(saved.forumComps) && saved.forumComps.length > 0 ? saved.forumComps : INITIAL_STANDALONE_COMPS
+  );
+  const [upvotedPosts, setUpvotedPosts] = useState(saved.upvotedPosts || {});
+
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [pwaInstalled, setPwaInstalled] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  );
 
   const [byExam, setByExam] = useState(createAllExamStates);
   const [sheet, setSheet] = useState(null);
@@ -226,6 +265,10 @@ export function App() {
           labNotes,
           ownedBookIds,
           bookVotes,
+          forumPosts,
+          forumChats,
+          forumComps,
+          upvotedPosts,
         })
       );
     } catch {
@@ -248,6 +291,10 @@ export function App() {
     labNotes,
     ownedBookIds,
     bookVotes,
+    forumPosts,
+    forumChats,
+    forumComps,
+    upvotedPosts,
   ]);
 
   useEffect(() => {
@@ -271,6 +318,38 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [viewerMedia, examModalOpen, sheet]);
+
+  useEffect(() => {
+    const onPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    const onInstalled = () => {
+      setDeferredPrompt(null);
+      setPwaInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const res = await deferredPrompt.userChoice.catch(() => null);
+      if (res?.outcome === 'accepted') {
+        setPwaInstalled(true);
+        setDeferredPrompt(null);
+        showToast('the Resident installed!');
+        return;
+      }
+      setDeferredPrompt(null);
+    }
+    setSheet({ type: 'pwa-install' });
+  };
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -332,6 +411,7 @@ export function App() {
     if (tab === 'lab') {
       // Never load a question automatically — always open the Lab Practice & Mocks Hub menu
       setPracticeStage('hub');
+      setLabSubTab('arena');
     }
     if (tab === 'library') {
       setLibraryRoute({ view: 'home', tab: 'books' });
@@ -342,6 +422,238 @@ export function App() {
     setSheet(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const openForum = (focus = { subTab: 'feed' }) => {
+    setLabSubTab('forum');
+    setPracticeStage('hub');
+    setForumFocus(focus);
+    setLastMainTab('lab');
+    setActiveTab('lab');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const openBookStore = () => {
+    setLibraryRoute({ view: 'store', tab: 'books' });
+    setLastMainTab('library');
+    setActiveTab('library');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const openBookDetailFromHome = (bookId) => {
+    setLibraryRoute({ view: 'book-detail', bookId, returnTo: 'store' });
+    setLastMainTab('library');
+    setActiveTab('library');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const nowTimeLabel = () =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+  const handleCreateForumPost = (draft) => {
+    setForumPosts((prev) => [
+      {
+        id: `post-${Date.now()}`,
+        authorId: 'me',
+        category: draft.category,
+        examTag: draft.examTag || exam.shortName,
+        title: draft.title.trim(),
+        body: draft.body.trim(),
+        upvotes: 1,
+        createdAt: 'Just now',
+        replies: [],
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleToggleForumUpvote = (postId) => {
+    setUpvotedPosts((prev) => ({ ...prev, [postId]: !prev[postId] }));
+  };
+
+  const handleAddForumReply = (postId, text) => {
+    setForumPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              replies: [...p.replies, { id: `rep-${Date.now()}`, authorId: 'me', text, time: 'Just now' }],
+            }
+          : p
+      )
+    );
+  };
+
+  const handleCreateChatGroup = (name, examTag) => {
+    const cid = `chat-grp-${Date.now()}`;
+    setForumChats((prev) => [
+      {
+        id: cid,
+        type: 'group',
+        name,
+        subtitle: '1 verified member · Study group',
+        examTag: examTag || exam.shortName,
+        avatar: doctorAvatar,
+        memberCount: 1,
+        unread: 0,
+        lastMessage: 'You created this study group',
+        lastTime: 'Now',
+        threads: [{ id: `th-${Date.now()}`, title: 'Study Plan & Pearls', kind: 'topic' }],
+        messages: [
+          { id: `m-${Date.now()}`, threadId: 'general', authorId: 'me', text: `Welcome to ${name}! Drop tips or start a competition thread anytime.`, time: nowTimeLabel() },
+        ],
+      },
+      ...prev,
+    ]);
+    return cid;
+  };
+
+  const handleStartDirectChat = (peerDoc) => {
+    const existing = forumChats.find((c) => c.type === 'dm' && c.peerId === peerDoc.id);
+    if (existing) return existing.id;
+    const cid = `chat-dm-${peerDoc.id}`;
+    setForumChats((prev) => [
+      {
+        id: cid,
+        type: 'dm',
+        peerId: peerDoc.id,
+        name: peerDoc.name,
+        subtitle: peerDoc.credential,
+        examTag: peerDoc.examTrack,
+        avatar: peerDoc.avatar,
+        memberCount: 2,
+        unread: 0,
+        lastMessage: 'New direct chat started',
+        lastTime: 'Now',
+        threads: [],
+        messages: [],
+      },
+      ...prev,
+    ]);
+    return cid;
+  };
+
+  const handleAddChatTopic = (chatId, title) => {
+    const tid = `th-${Date.now()}`;
+    setForumChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? {
+              ...c,
+              threads: [...(c.threads || []), { id: tid, title, kind: 'topic' }],
+            }
+          : c
+      )
+    );
+    return tid;
+  };
+
+  const handleStartInChatComp = (chatId, title, pack) => {
+    const tid = `th-comp-${Date.now()}`;
+    const qs = COMP_QUESTION_TEMPLATES[pack] || COMP_QUESTION_TEMPLATES.shock;
+    setForumChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? {
+              ...c,
+              lastMessage: `Started competition: ${title}`,
+              lastTime: 'Now',
+              threads: [...(c.threads || []), { id: tid, title, kind: 'comp', questions: qs, scores: [] }],
+              messages: [
+                ...c.messages,
+                {
+                  id: `m-${Date.now()}`,
+                  threadId: tid,
+                  authorId: 'me',
+                  text: `⚡ Launched "${title}" right inside this chat — answer the 3 Qs above to join the board!`,
+                  time: nowTimeLabel(),
+                },
+              ],
+            }
+          : c
+      )
+    );
+    return tid;
+  };
+
+  const handleSendChatMsg = (chatId, threadId, text) => {
+    const msg = { id: `m-${Date.now()}`, threadId, authorId: 'me', text, time: nowTimeLabel() };
+    setForumChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? { ...c, unread: 0, lastMessage: `You: ${text}`, lastTime: 'Now', messages: [...c.messages, msg] }
+          : c
+      )
+    );
+  };
+
+  const handleRecordInChatCompScore = (chatId, threadId, entry) => {
+    setForumChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId
+          ? {
+              ...c,
+              threads: c.threads.map((t) =>
+                t.id === threadId ? { ...t, scores: [...(t.scores || []), entry] } : t
+              ),
+              messages: [
+                ...c.messages,
+                {
+                  id: `m-${Date.now()}`,
+                  threadId,
+                  authorId: 'me',
+                  text: `Scored ${entry.score}/${entry.total} in ${entry.time}!`,
+                  time: nowTimeLabel(),
+                },
+              ],
+            }
+          : c
+      )
+    );
+  };
+
+  const handleCreateStandaloneComp = (title, pack, examTag) => {
+    const cid = `comp-${Date.now()}`;
+    const qs = COMP_QUESTION_TEMPLATES[pack] || COMP_QUESTION_TEMPLATES.shock;
+    setForumComps((prev) => [
+      {
+        id: cid,
+        title,
+        subtitle: `Custom ${qs.length}-Q live sprint`,
+        examTag: examTag || exam.shortName,
+        participants: 1,
+        status: 'Live Now',
+        endsIn: '24h',
+        hostId: 'me',
+        questions: qs,
+        leaderboard: [],
+        messages: [
+          { id: `cm-${Date.now()}`, authorId: 'me', text: `Room opened! First to ${qs.length}/${qs.length} takes top spot.`, time: nowTimeLabel() },
+        ],
+      },
+      ...prev,
+    ]);
+    return cid;
+  };
+
+  const handleSendCompMsg = (compId, text) => {
+    setForumComps((prev) =>
+      prev.map((c) =>
+        c.id === compId
+          ? { ...c, messages: [...c.messages, { id: `cm-${Date.now()}`, authorId: 'me', text, time: nowTimeLabel() }] }
+          : c
+      )
+    );
+  };
+
+  const handleRecordCompScore = (compId, entry) => {
+    setForumComps((prev) =>
+      prev.map((c) =>
+        c.id === compId
+          ? { ...c, participants: c.participants + 1, leaderboard: [...c.leaderboard, entry] }
+          : c
+      )
+    );
   };
 
   const launchPracticeQuestion = (idx) => {
@@ -637,6 +949,40 @@ export function App() {
       );
     }
 
+    if (sheet.type === 'pwa-install') {
+      return (
+        <BottomSheet title="Install the Resident" onClose={() => setSheet(null)}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 11 }}>
+            <img
+              src="/icons/icon-192.png"
+              alt="the Resident icon"
+              style={{ width: 48, height: 48, borderRadius: '50%', flexShrink: 0 }}
+            />
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>Installable PWA Ready</div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                Full-screen home screen launch &amp; cached offline shell
+              </div>
+            </div>
+          </div>
+          <div className="card-subtle" style={{ fontSize: 12, lineHeight: 1.56, marginBottom: 12 }}>
+            <div style={{ marginBottom: 6 }}>
+              <strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Android (Chrome):</strong> Tap the menu (<strong>⋮</strong>) → <strong>Install app</strong>.
+            </div>
+            <div>
+              <strong>Desktop Chrome / Edge:</strong> Click the install icon in the address bar.
+            </div>
+          </div>
+          <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => setSheet(null)}>
+            Got it
+          </button>
+        </BottomSheet>
+      );
+    }
+
     if (sheet.type === 'glossary') {
       const entry = GLOSSARY[sheet.payload];
       if (!entry) return null;
@@ -689,9 +1035,16 @@ export function App() {
             dailyGoal={dailyGoal}
             countdown={countdown}
             offlineMode={offlineMode}
+            ownedBookIds={ownedBookIds}
+            forumPosts={forumPosts}
+            forumChats={forumChats}
+            forumComps={forumComps}
             onStartPractice={launchPracticeQuestion}
             onOpenLearn={() => switchTab('learn')}
             onStartMock={startMockSimulation}
+            onOpenForum={openForum}
+            onOpenBookStore={openBookStore}
+            onOpenBookDetail={openBookDetailFromHome}
             onFlipRecall={() => updateExamState((prev) => ({ ...prev, recallFlipped: true }))}
             onRateRecall={(rating) => {
               showToast(
@@ -711,17 +1064,77 @@ export function App() {
         )}
 
         {activeTab === 'lab' && practiceStage === 'hub' && (
-          <PracticeHubView
-            exam={exam}
-            es={es}
-            dailyGoal={dailyGoal}
-            hubSection={hubSection}
-            onChangeHubSection={setHubSection}
-            onLaunchPractice={launchPracticeQuestion}
-            onLaunchMockSim={startMockSimulation}
-            onOpenLearn={() => switchTab('learn')}
-            onOpenLabs={() => setSheet({ type: 'labs' })}
-          />
+          <>
+            <div className="lab-mode-switch anim-stagger" style={{ '--d': '0ms' }}>
+              <button
+                type="button"
+                id="lab-tab-arena"
+                className={`lab-mode-tab ${labSubTab === 'arena' ? 'active' : ''}`}
+                onClick={() => setLabSubTab('arena')}
+              >
+                Practice &amp; Mocks
+              </button>
+              <button
+                type="button"
+                id="lab-tab-forum"
+                className={`lab-mode-tab ${labSubTab === 'forum' ? 'active' : ''}`}
+                onClick={() => setLabSubTab('forum')}
+              >
+                <span>
+                  Resident <em className="forum-word-serif">Forum</em>
+                </span>
+                <span className="pulse-dot forum-tab-dot" />
+              </button>
+            </div>
+
+            {labSubTab === 'arena' ? (
+              <PracticeHubView
+                exam={exam}
+                es={es}
+                dailyGoal={dailyGoal}
+                hubSection={hubSection}
+                onChangeHubSection={setHubSection}
+                onLaunchPractice={launchPracticeQuestion}
+                onLaunchMockSim={startMockSimulation}
+                onOpenLearn={() => switchTab('learn')}
+                onOpenLabs={() => setSheet({ type: 'labs' })}
+              />
+            ) : (
+              <ForumView
+                exam={exam}
+                doctorName={doctorName}
+                doctorAvatar={doctorAvatar}
+                posts={forumPosts}
+                chats={forumChats}
+                comps={forumComps}
+                upvotedPosts={upvotedPosts}
+                forumFocus={forumFocus}
+                onClearFocus={() => setForumFocus(null)}
+                onCreatePost={handleCreateForumPost}
+                onToggleUpvote={handleToggleForumUpvote}
+                onAddReply={handleAddForumReply}
+                onCreateChatGroup={handleCreateChatGroup}
+                onStartDirectChat={handleStartDirectChat}
+                onAddChatTopic={handleAddChatTopic}
+                onStartInChatComp={handleStartInChatComp}
+                onSendChatMsg={handleSendChatMsg}
+                onRecordInChatCompScore={handleRecordInChatCompScore}
+                onCreateStandaloneComp={handleCreateStandaloneComp}
+                onSendCompMsg={handleSendCompMsg}
+                onRecordCompScore={handleRecordCompScore}
+                onSaveTipToNotes={(post, author) =>
+                  handleSaveLabNote({
+                    title: post.title,
+                    topic: 'Cardiology',
+                    tag: `${post.examTag} · Forum Tip`,
+                    source: `Resident Forum · ${author.name}`,
+                    body: post.body,
+                  })
+                }
+                showToast={showToast}
+              />
+            )}
+          </>
         )}
 
         {activeTab === 'lab' && practiceStage === 'question' && (
@@ -878,6 +1291,9 @@ export function App() {
                 return next;
               });
             }}
+            pwaInstalled={pwaInstalled}
+            pwaPromptReady={Boolean(deferredPrompt)}
+            onInstallPwa={handleInstallPwa}
             onResetCurrentExam={() => {
               setByExam((prev) => ({
                 ...prev,

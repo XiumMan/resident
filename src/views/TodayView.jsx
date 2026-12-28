@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Cards,
@@ -6,12 +6,17 @@ import {
   Check,
   Crosshair,
   Flame,
+  Lightning,
   ListChecks,
+  SealCheck,
+  Storefront,
   Target,
   TrendUp,
   WarningCircle,
   WifiSlash,
 } from '@phosphor-icons/react';
+import { LIBRARY_BOOKS } from '../data/libraryData.js';
+import { AVATARS, BOOK_COVERS } from '../data/media.js';
 
 function getGreetingPrefix() {
   const hour = new Date().getHours();
@@ -39,14 +44,98 @@ export function TodayView({
   dailyGoal,
   countdown,
   offlineMode,
+  ownedBookIds = [],
+  forumPosts = [],
+  forumChats = [],
+  forumComps = [],
   onStartPractice,
   onOpenLearn,
   onStartMock,
+  onOpenForum,
+  onOpenBookStore,
+  onOpenBookDetail,
   onFlipRecall,
   onRateRecall,
 }) {
   const recallRef = useRef(null);
   const [donePlanIds, setDonePlanIds] = useState({});
+  const [forumSlide, setForumSlide] = useState(0);
+  const [storeSlide, setStoreSlide] = useState(0);
+  const [forumPaused, setForumPaused] = useState(false);
+  const [storePaused, setStorePaused] = useState(false);
+
+  // Build 3 rotating Resident Forum highlights
+  const forumSlides = useMemo(() => {
+    const topComp = forumComps[0];
+    const topPost = [...forumPosts].sort((a, b) => b.upvotes - a.upvotes)[0];
+    const topGroup = forumChats.find((c) => c.type === 'group') || forumChats[0];
+    const compThread = topGroup?.threads?.find((t) => t.kind === 'comp');
+    return [
+      topComp
+        ? {
+            id: topComp.id,
+            badge: `Live Comp · ${topComp.participants} MDs`,
+            title: topComp.title,
+            sub: topComp.subtitle,
+            cta: 'Compete',
+            avatars: topComp.leaderboard.slice(0, 3).map((l) => l.avatar),
+            target: { subTab: 'comps', targetId: topComp.id },
+          }
+        : null,
+      topPost
+        ? {
+            id: topPost.id,
+            badge: `${topPost.category} · ${topPost.upvotes} upvotes`,
+            title: topPost.title,
+            sub: topPost.body,
+            cta: 'Read Tip',
+            avatars: ['dr2', 'dr3', 'dr4'],
+            target: { subTab: 'feed', targetId: topPost.id },
+          }
+        : null,
+      topGroup
+        ? {
+            id: topGroup.id,
+            badge: `${topGroup.memberCount} Doctors · Study Group`,
+            title: topGroup.name,
+            sub: compThread ? `Active in-chat comp: ${compThread.title}` : topGroup.lastMessage,
+            cta: 'Join Chat',
+            avatars: ['dr2', 'dr1', 'dr4'],
+            target: { subTab: 'chats', targetId: topGroup.id, threadId: compThread?.id || 'general' },
+          }
+        : null,
+    ].filter(Boolean);
+  }, [forumComps, forumPosts, forumChats]);
+
+  // Top 4 Medical Book Store picks sorted by recommendation % for active exam
+  const storeSlides = useMemo(() => {
+    const unowned = LIBRARY_BOOKS.filter((b) => !ownedBookIds.includes(b.id));
+    const source = unowned.length >= 2 ? unowned : LIBRARY_BOOKS;
+    return [...source]
+      .sort((a, b) => (b.recByExam[exam.id]?.pct || 0) - (a.recByExam[exam.id]?.pct || 0))
+      .slice(0, 4);
+  }, [ownedBookIds, exam.id]);
+
+  // Respect prefers-reduced-motion before starting auto-rotation timers
+  useEffect(() => {
+    if (forumPaused || forumSlides.length <= 1) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return undefined;
+    const id = setInterval(() => {
+      setForumSlide((prev) => (prev + 1) % forumSlides.length);
+    }, 4500);
+    return () => clearInterval(id);
+  }, [forumPaused, forumSlides.length]);
+
+  useEffect(() => {
+    if (storePaused || storeSlides.length <= 1) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return undefined;
+    const id = setInterval(() => {
+      setStoreSlide((prev) => (prev + 1) % storeSlides.length);
+    }, 5300);
+    return () => clearInterval(id);
+  }, [storePaused, storeSlides.length]);
 
   const submittedCount = Object.values(es.submitted).filter(Boolean).length;
   const practicedTotal = exam.todayDoneBase + submittedCount;
@@ -99,6 +188,9 @@ export function TodayView({
   };
 
   const planDoneCount = exam.studyPlan.filter((p) => donePlanIds[p.id]).length;
+  const curForum = forumSlides[forumSlide % forumSlides.length];
+  const curBook = storeSlides[storeSlide % storeSlides.length];
+  const curBookRec = curBook?.recByExam[exam.id] || curBook?.recByExam.fcps1;
 
   return (
     <section aria-label="Today dashboard">
@@ -156,8 +248,142 @@ export function TodayView({
         </button>
       </div>
 
+      {/* Rotating Carousels: Resident Forum & Medical Book Store (right after stats cards!) */}
+      <div className="home-carousels-stack anim-stagger" id="home-spotlight-carousels" style={{ '--d': '60ms' }}>
+        {/* 1. Resident Forum Rotating Carousel */}
+        {curForum && (
+          <div
+            className="home-rotator-card"
+            id="home-forum-carousel"
+            onMouseEnter={() => setForumPaused(true)}
+            onMouseLeave={() => setForumPaused(false)}
+            onFocus={() => setForumPaused(true)}
+            onBlur={() => setForumPaused(false)}
+          >
+            <div className="home-rotator-head">
+              <div className="home-rotator-brand">
+                <SealCheck size={14} weight="fill" className="verified-icon" />
+                <span>
+                  Resident <em className="forum-word-serif">Forum</em>
+                </span>
+              </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                <div className="rotator-dots" role="tablist" aria-label="Forum highlights">
+                  {forumSlides.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`rotator-dot ${forumSlide === idx ? 'active' : ''}`}
+                      aria-label={`Forum highlight ${idx + 1}`}
+                      onClick={() => setForumSlide(idx)}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  id="btn-home-open-forum"
+                  className="focus-btn-inline"
+                  onClick={() => onOpenForum?.({ subTab: 'feed' })}
+                >
+                  Open →
+                </button>
+              </div>
+            </div>
+
+            <button
+              key={curForum.id}
+              type="button"
+              className="home-rotator-slide"
+              onClick={() => onOpenForum?.(curForum.target)}
+            >
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span className="home-rotator-pill forum">
+                  <Lightning size={10} weight="fill" />
+                  <span>{curForum.badge}</span>
+                </span>
+                <div className="home-rotator-title">{curForum.title}</div>
+                <div className="home-rotator-sub">{curForum.sub}</div>
+              </div>
+              <div className="home-rotator-right">
+                <div className="rec-avatars">
+                  {curForum.avatars.map((av, i) => (
+                    <img key={`${av}-${i}`} src={AVATARS[av] || AVATARS.dr2} alt="Verified MD" />
+                  ))}
+                </div>
+                <span className="home-rotator-cta">{curForum.cta} →</span>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* 2. Medical Book Store Rotating Carousel */}
+        {curBook && (
+          <div
+            className="home-rotator-card"
+            id="home-bookstore-carousel"
+            onMouseEnter={() => setStorePaused(true)}
+            onMouseLeave={() => setStorePaused(false)}
+            onFocus={() => setStorePaused(true)}
+            onBlur={() => setStorePaused(false)}
+          >
+            <div className="home-rotator-head">
+              <div className="home-rotator-brand">
+                <Storefront size={14} weight="fill" style={{ color: 'var(--accent)' }} />
+                <span>Medical Book Store</span>
+              </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                <div className="rotator-dots" role="tablist" aria-label="Book store highlights">
+                  {storeSlides.map((b, idx) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className={`rotator-dot ${storeSlide === idx ? 'active' : ''}`}
+                      aria-label={`Book highlight ${idx + 1}`}
+                      onClick={() => setStoreSlide(idx)}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  id="btn-home-open-store"
+                  className="focus-btn-inline"
+                  onClick={() => onOpenBookStore?.()}
+                >
+                  Store →
+                </button>
+              </div>
+            </div>
+
+            <button
+              key={curBook.id}
+              type="button"
+              className="home-rotator-slide store-slide"
+              onClick={() => onOpenBookDetail?.(curBook.id)}
+            >
+              <img
+                className="home-rotator-book-cover"
+                src={BOOK_COVERS[curBook.cover]}
+                alt={curBook.title}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span className="home-rotator-pill store tabular">
+                  {curBookRec.pct}% rec · {exam.shortName}
+                </span>
+                <div className="home-rotator-title">{curBook.title}</div>
+                <div className="home-rotator-sub">
+                  {curBook.author} · {curBook.publisher}
+                </div>
+              </div>
+              <span className="home-book-price-cta tabular">
+                {ownedBookIds.includes(curBook.id) ? 'Read' : `${curBook.price} · View`}
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Single Calm Hero Squircle */}
-      <div className="hero-card anim-stagger" style={{ '--d': '80ms' }}>
+      <div className="hero-card anim-stagger" style={{ '--d': '85ms' }}>
         <div className="hero-top">
           <span className="hero-eyebrow">Continue where you left off · {exam.shortName}</span>
           <span className="hero-pill-badge">{submittedCount}/{exam.questions.length}</span>
