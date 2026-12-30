@@ -3,10 +3,11 @@ import {
   ArrowLeft,
   BellRinging,
   CalendarCheck,
-  DeviceMobile,
   CaretRight,
+  DeviceMobile,
   Flask,
   GraduationCap,
+  SignOut,
   Sun,
   Target,
   TextAa,
@@ -24,6 +25,12 @@ function formatShortDate(iso) {
     year: 'numeric',
   }).format(d);
 }
+
+const THEME_LABELS = {
+  paper: 'Warm Paper',
+  daylight: 'Cool Daylight',
+  night: 'Night Call',
+};
 
 export function SettingsView({
   doctorName,
@@ -53,51 +60,49 @@ export function SettingsView({
   pwaPromptReady,
   onInstallPwa,
   onResetCurrentExam,
+  onLogout,
 }) {
   return (
-    <section aria-label="App settings">
+    <section aria-label="App settings" id="settings-view">
       <div className="account-topbar anim-stagger" style={{ '--d': '0ms' }}>
-        <button type="button" className="btn-secondary btn-sm" onClick={onBack}>
+        <button type="button" className="btn-secondary btn-sm" id="btn-settings-back" onClick={onBack}>
           <ArrowLeft size={13} weight="bold" />
           <span>Back</span>
         </button>
-        <div className="seg-switch">
-          <button type="button" className="seg-btn" id="btn-go-profile" onClick={onOpenProfile}>
-            Profile
-          </button>
-          <button type="button" className="seg-btn active">Settings</button>
-        </div>
+        <h1 className="account-screen-title">Settings</h1>
       </div>
 
-      {/* Top Profile Shortcut Card */}
-      <div className="ios-group anim-stagger" style={{ '--d': '40ms' }}>
-        <button type="button" className="ios-row" onClick={onOpenProfile} style={{ minHeight: 54 }}>
-          <span className="ios-avatar-lg" style={{ width: 38, height: 38, borderRadius: '50%' }}>
+      {/* Account Shortcut Card */}
+      <div className="ios-group is-clean anim-stagger" style={{ '--d': '35ms' }}>
+        <button type="button" className="ios-row" onClick={onOpenProfile} style={{ minHeight: 56 }}>
+          <span className="ios-avatar-lg" style={{ width: 40, height: 40, borderRadius: '50%' }}>
             <img className="avatar-img" src={avatarSrc} alt={doctorName} />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title" style={{ display: 'block', fontSize: 14 }}>{doctorName}</span>
-            <span className="ios-row-sub" style={{ display: 'block' }}>Profile, specialty &amp; exam packs</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>{doctorName}</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>
+              Profile, mastery code &amp; exam packs
+            </span>
           </span>
           <span className="ios-row-trailing">
-            <CaretRight size={14} weight="bold" />
+            <CaretRight size={15} weight="regular" />
           </span>
         </button>
       </div>
 
-      {/* Group 1: Exam & Countdown */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '80ms' }}>Exam &amp; Countdown</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '90ms' }}>
+      {/* Category 1: Exam & Goals */}
+      <div className="ios-section-title anim-stagger" style={{ '--d': '60ms' }}>Exam &amp; Goals</div>
+      <div className="ios-group is-clean anim-stagger" style={{ '--d': '70ms' }}>
         <button type="button" className="ios-row" onClick={onOpenExamSwitcher}>
-          <span className="ios-icon bg-blue">
-            <GraduationCap size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <GraduationCap size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Active Exam</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Active Exam</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>{exam.name}</span>
           </span>
           <span className="ios-row-trailing">
-            <span>{exam.name}</span>
-            <CaretRight size={14} weight="bold" />
+            <CaretRight size={15} weight="regular" />
           </span>
         </button>
 
@@ -107,27 +112,28 @@ export function SettingsView({
           id="btn-settings-exam-date"
           onClick={onOpenExamDateModal}
         >
-          <span className="ios-icon bg-coral">
-            <CalendarCheck size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <CalendarCheck size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
             <span className="ios-row-title" style={{ display: 'block' }}>Target Exam Date</span>
-            <span className="ios-row-sub" style={{ display: 'block' }}>
-              {countdown ? `${countdown.compact} left` : 'Tap to show top bar timer'}
+            <span className="ios-row-value tabular" style={{ display: 'block' }}>
+              {formatShortDate(examDate)}
+              {countdown ? ` · ${countdown.compact} left` : ' · Tap to set timer'}
             </span>
           </span>
           <span className="ios-row-trailing">
-            <span>{formatShortDate(examDate)}</span>
-            <CaretRight size={14} weight="bold" />
+            <CaretRight size={15} weight="regular" />
           </span>
         </button>
 
         <div className="ios-row">
-          <span className="ios-icon bg-mint">
-            <Target size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <Target size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Daily Goal</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Daily Goal</span>
+            <span className="ios-row-value tabular" style={{ display: 'block' }}>{dailyGoal} questions / day</span>
           </span>
           <div className="ios-inline-pills">
             {[15, 20, 30].map((g) => (
@@ -144,15 +150,16 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Group 2: Appearance & Reading */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '120ms' }}>Appearance &amp; Reading</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '130ms' }}>
+      {/* Category 2: Appearance & Reading */}
+      <div className="ios-section-title anim-stagger" style={{ '--d': '95ms' }}>Appearance &amp; Reading</div>
+      <div className="ios-group is-clean anim-stagger" style={{ '--d': '105ms' }}>
         <div className="ios-row">
-          <span className="ios-icon bg-amber">
-            <Sun size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <Sun size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Theme</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Theme</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>{THEME_LABELS[theme] || 'Warm Paper'}</span>
           </span>
           <div className="ios-inline-pills">
             {[
@@ -174,11 +181,12 @@ export function SettingsView({
         </div>
 
         <div className="ios-row">
-          <span className="ios-icon bg-blue">
-            <TextAa size={15} weight="bold" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <TextAa size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Stem Font Size</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Stem Font Size</span>
+            <span className="ios-row-value tabular" style={{ display: 'block' }}>{stemSize.toFixed(1)} px</span>
           </span>
           <div className="ios-inline-pills">
             <button
@@ -189,9 +197,6 @@ export function SettingsView({
             >
               A−
             </button>
-            <span className="ios-inline-pill tabular" style={{ cursor: 'default' }}>
-              {stemSize.toFixed(1)}
-            </span>
             <button
               type="button"
               className="ios-inline-pill"
@@ -204,11 +209,14 @@ export function SettingsView({
         </div>
 
         <div className="ios-row">
-          <span className="ios-icon bg-teal">
-            <Flask size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <Flask size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Lab Units</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Lab Units</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>
+              {labUnit === 'si' ? 'SI (mmol/L)' : 'Conventional (mg/dL)'}
+            </span>
           </span>
           <div className="ios-inline-pills">
             <button
@@ -229,16 +237,18 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Group 3: Study & Offline */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '100ms' }}>Study &amp; Offline</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '110ms' }}>
+      {/* Category 3: Study & Offline */}
+      <div className="ios-section-title anim-stagger" style={{ '--d': '125ms' }}>Study &amp; Offline</div>
+      <div className="ios-group is-clean anim-stagger" style={{ '--d': '135ms' }}>
         <div className="ios-row">
-          <span className="ios-icon bg-amber">
-            <WifiSlash size={15} weight="bold" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <WifiSlash size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
             <span className="ios-row-title" style={{ display: 'block' }}>Dead-Zone Offline Mode</span>
-            <span className="ios-row-sub" style={{ display: 'block' }}>Serve cached cases in basement wards</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>
+              {offlineMode ? 'On · Cached cases active' : 'Off · Live sync'}
+            </span>
           </span>
           <button
             type="button"
@@ -252,11 +262,14 @@ export function SettingsView({
         </div>
 
         <div className="ios-row">
-          <span className="ios-icon bg-sky">
-            <Waveform size={15} weight="bold" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <Waveform size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title">Trim Lecture Silences</span>
+            <span className="ios-row-title" style={{ display: 'block' }}>Trim Lecture Silences</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>
+              {trimSilences ? 'On · Faster pacing' : 'Off · Original audio'}
+            </span>
           </span>
           <button
             type="button"
@@ -269,12 +282,14 @@ export function SettingsView({
         </div>
 
         <div className="ios-row">
-          <span className="ios-icon bg-coral">
-            <BellRinging size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <BellRinging size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
             <span className="ios-row-title" style={{ display: 'block' }}>Evening Study Reminder</span>
-            <span className="ios-row-sub" style={{ display: 'block' }}>Gentle 20:00 nudge for due recall cards</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>
+              {reminderOn ? 'On · Daily at 20:00' : 'Off · Paused'}
+            </span>
           </span>
           <button
             type="button"
@@ -292,38 +307,49 @@ export function SettingsView({
           id="btn-install-pwa"
           onClick={onInstallPwa}
         >
-          <span className="ios-icon bg-blue">
-            <DeviceMobile size={15} weight="fill" />
+          <span className="ios-icon-outline" aria-hidden="true">
+            <DeviceMobile size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
             <span className="ios-row-title" style={{ display: 'block' }}>Install App (PWA)</span>
-            <span className="ios-row-sub" style={{ display: 'block' }}>
+            <span className="ios-row-value" style={{ display: 'block' }}>
               {pwaInstalled
-                ? 'Installed on this device'
+                ? 'Active · Installed on device'
                 : pwaPromptReady
-                ? 'Ready for one-tap install'
-                : 'Add to Home Screen for offline use'}
+                ? 'Ready · One-tap install'
+                : 'Not installed · Add to Home Screen'}
             </span>
           </span>
           <span className="ios-row-trailing">
-            <span>{pwaInstalled ? 'Active' : 'Install'}</span>
-            <CaretRight size={14} weight="bold" />
+            <CaretRight size={15} weight="regular" />
           </span>
         </button>
       </div>
 
-      {/* Group 4: Reset */}
-      <div className="ios-section-title anim-stagger" style={{ '--d': '125ms' }}>Demo Data</div>
-      <div className="ios-group anim-stagger" style={{ '--d': '135ms' }}>
+      {/* Category 4: Account & Data */}
+      <div className="ios-section-title anim-stagger" style={{ '--d': '155ms' }}>Account &amp; Data</div>
+      <div className="ios-group is-clean anim-stagger" style={{ '--d': '165ms' }}>
         <button type="button" className="ios-row" onClick={onResetCurrentExam}>
-          <span className="ios-icon bg-red">
-            <ArrowCounterClockwise size={15} weight="bold" />
+          <span className="ios-icon-outline is-danger" aria-hidden="true">
+            <ArrowCounterClockwise size={19} weight="regular" />
           </span>
           <span className="ios-row-body">
-            <span className="ios-row-title danger">Reset {exam.shortName} Progress</span>
+            <span className="ios-row-title danger" style={{ display: 'block' }}>Reset {exam.shortName} Progress</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>Clears local demo answers for this exam</span>
+          </span>
+        </button>
+
+        <button type="button" className="ios-row" id="btn-settings-logout" onClick={onLogout}>
+          <span className="ios-icon-outline is-danger" aria-hidden="true">
+            <SignOut size={19} weight="regular" />
+          </span>
+          <span className="ios-row-body">
+            <span className="ios-row-title danger" style={{ display: 'block' }}>Log Out</span>
+            <span className="ios-row-value" style={{ display: 'block' }}>Signed in as {doctorName}</span>
           </span>
         </button>
       </div>
+
       <div className="ios-section-footer">
         Warm Paper is set as the default reading look. Each exam stores its own countdown date and practice history separately.
       </div>

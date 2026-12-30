@@ -75,6 +75,8 @@ export function ChatView({
   const [topicDraft, setTopicDraft] = useState('');
   const [compDraft, setCompDraft] = useState({ title: '', pack: 'shock' });
 
+  const scrollContainerRef = useRef(null);
+  const prevRoomKeyRef = useRef('');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -108,6 +110,13 @@ export function ChatView({
   }, [visibleMessages]);
 
   useEffect(() => {
+    const scroller = scrollContainerRef.current;
+    const roomKey = `${effectiveChatId || ''}:${activeThreadId}`;
+    if (prevRoomKeyRef.current !== roomKey) {
+      prevRoomKeyRef.current = roomKey;
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      return;
+    }
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [visibleMessages.length, effectiveChatId, activeThreadId]);
 
@@ -380,8 +389,8 @@ export function ChatView({
                     type="button"
                     id="btn-chat-back-inbox"
                     className="ig-icon-btn ig-mobile-back"
-                    aria-label="Back to inbox"
-                    onClick={() => setActiveChatId(null)}
+                    aria-label="Back to chats"
+                    onClick={() => onExitChat?.()}
                   >
                     <ArrowLeft size={19} weight="bold" />
                   </button>
@@ -463,8 +472,8 @@ export function ChatView({
                 ))}
               </div>
 
-              {/* Scrollable Message Stream */}
-              <div className="ig-messages-scroll" id="ig-messages-scroll">
+              {/* Scrollable Message Stream (messages anchored bottom-to-up) */}
+              <div className="ig-messages-scroll" id="ig-messages-scroll" ref={scrollContainerRef}>
                 {activeThreadObj?.kind === 'comp' && (
                   <div style={{ marginBottom: 12 }}>
                     <CompArena
@@ -483,94 +492,96 @@ export function ChatView({
                   </div>
                 )}
 
-                {visibleMessages.length === 0 ? (
-                  <div className="ig-empty-inline">
-                    Start the conversation in {activeThreadObj ? `"${activeThreadObj.title}"` : 'this chat'} below.
-                  </div>
-                ) : (
-                  visibleMessages.map((msg) => {
-                    const isMe = msg.authorId === 'me';
-                    const author = getDoctor(msg.authorId);
-                    const isLiked = Boolean(likedMsgs[msg.id]);
-                    const msgThread =
-                      activeThreadId === 'general' && msg.threadId && msg.threadId !== 'general'
-                        ? activeChat.threads?.find((t) => t.id === msg.threadId)
-                        : null;
-                    return (
-                      <div key={msg.id} className={`ig-msg-row ${isMe ? 'is-me' : ''}`}>
-                        {!isMe && (
-                          <button
-                            type="button"
-                            className="chat-avatar-btn"
-                            aria-label={`View ${author.name}`}
-                            onClick={() => setProfileDoc(author)}
-                          >
-                            <img
-                              className="avatar-img"
-                              src={AVATARS[author.avatar] || AVATARS.dr2}
-                              alt={author.name}
-                            />
-                          </button>
-                        )}
-                        <div className={`ig-msg-col ${isMe ? 'is-me' : ''}`}>
-                          {!isMe && activeChat.type === 'group' && (
-                            <div className="ig-msg-author">
-                              <span>{author.name}</span>
-                              {author.verified && <SealCheck size={10} weight="fill" className="verified-icon" />}
-                              <span className="tabular">{msg.time}</span>
-                            </div>
-                          )}
-                          <div className={`ig-bubble-line ${isMe ? 'is-me' : ''}`}>
-                            <div
-                              className={`ig-bubble ${isMe ? 'is-me' : ''}`}
-                              onDoubleClick={() => toggleHeart(msg.id)}
-                            >
-                              {msgThread && (
-                                <button
-                                  type="button"
-                                  className={`chat-thread-tag ${isMe ? 'on-accent' : ''}`}
-                                  onClick={() => setActiveThreadId(msgThread.id)}
-                                >
-                                  {msgThread.kind === 'comp' ? '⚡ ' : '# '}
-                                  {msgThread.title}
-                                </button>
-                              )}
-                              <div className="ig-bubble-text">{msg.text}</div>
-                              {isLiked && (
-                                <span className="ig-heart-badge" aria-label="Liked message">
-                                  <Heart size={10} weight="fill" />
-                                </span>
-                              )}
-                            </div>
+                <div className="ig-messages-stack">
+                  {visibleMessages.length === 0 ? (
+                    <div className="ig-empty-inline">
+                      Start the conversation in {activeThreadObj ? `"${activeThreadObj.title}"` : 'this chat'} below.
+                    </div>
+                  ) : (
+                    visibleMessages.map((msg) => {
+                      const isMe = msg.authorId === 'me';
+                      const author = getDoctor(msg.authorId);
+                      const isLiked = Boolean(likedMsgs[msg.id]);
+                      const msgThread =
+                        activeThreadId === 'general' && msg.threadId && msg.threadId !== 'general'
+                          ? activeChat.threads?.find((t) => t.id === msg.threadId)
+                          : null;
+                      return (
+                        <div key={msg.id} className={`ig-msg-row ${isMe ? 'is-me' : ''}`}>
+                          {!isMe && (
                             <button
                               type="button"
-                              className={`ig-react-btn ${isLiked ? 'active' : ''}`}
-                              aria-label={isLiked ? 'Remove heart reaction' : 'Like message'}
-                              onClick={() => toggleHeart(msg.id)}
+                              className="chat-avatar-btn"
+                              aria-label={`View ${author.name}`}
+                              onClick={() => setProfileDoc(author)}
                             >
-                              <Heart size={13} weight={isLiked ? 'fill' : 'regular'} />
+                              <img
+                                className="avatar-img"
+                                src={AVATARS[author.avatar] || AVATARS.dr2}
+                                alt={author.name}
+                              />
                             </button>
-                          </div>
-                          {isMe && (
-                            <div className="ig-seen-row tabular">
-                              <span>{msg.time}</span>
-                              {msg.id === lastMyMsgId && (
-                                <>
-                                  <Checks size={11} weight="bold" />
-                                  <span>Seen</span>
-                                </>
-                              )}
+                          )}
+                          <div className={`ig-msg-col ${isMe ? 'is-me' : ''}`}>
+                            {!isMe && activeChat.type === 'group' && (
+                              <div className="ig-msg-author">
+                                <span>{author.name}</span>
+                                {author.verified && <SealCheck size={10} weight="fill" className="verified-icon" />}
+                                <span className="tabular">{msg.time}</span>
+                              </div>
+                            )}
+                            <div className={`ig-bubble-line ${isMe ? 'is-me' : ''}`}>
+                              <div
+                                className={`ig-bubble ${isMe ? 'is-me' : ''}`}
+                                onDoubleClick={() => toggleHeart(msg.id)}
+                              >
+                                {msgThread && (
+                                  <button
+                                    type="button"
+                                    className={`chat-thread-tag ${isMe ? 'on-accent' : ''}`}
+                                    onClick={() => setActiveThreadId(msgThread.id)}
+                                  >
+                                    {msgThread.kind === 'comp' ? '⚡ ' : '# '}
+                                    {msgThread.title}
+                                  </button>
+                                )}
+                                <div className="ig-bubble-text">{msg.text}</div>
+                                {isLiked && (
+                                  <span className="ig-heart-badge" aria-label="Liked message">
+                                    <Heart size={10} weight="fill" />
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                className={`ig-react-btn ${isLiked ? 'active' : ''}`}
+                                aria-label={isLiked ? 'Remove heart reaction' : 'Like message'}
+                                onClick={() => toggleHeart(msg.id)}
+                              >
+                                <Heart size={13} weight={isLiked ? 'fill' : 'regular'} />
+                              </button>
                             </div>
-                          )}
-                          {!isMe && activeChat.type === 'dm' && (
-                            <div className="ig-peer-time tabular">{msg.time}</div>
-                          )}
+                            {isMe && (
+                              <div className="ig-seen-row tabular">
+                                <span>{msg.time}</span>
+                                {msg.id === lastMyMsgId && (
+                                  <>
+                                    <Checks size={11} weight="bold" />
+                                    <span>Seen</span>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                            {!isMe && activeChat.type === 'dm' && (
+                              <div className="ig-peer-time tabular">{msg.time}</div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
+                      );
+                    })
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
               </div>
 
               {/* Sticky Bottom Instagram-style Capsule Composer */}
@@ -735,7 +746,7 @@ export function ChatView({
               <img className="avatar-img" src={AVATARS[profileDoc.avatar] || AVATARS.dr2} alt={profileDoc.name} />
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>
                 <span>{profileDoc.name}</span>
                 <SealCheck size={15} weight="fill" className="verified-icon" />
               </div>

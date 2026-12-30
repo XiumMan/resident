@@ -1,7 +1,8 @@
 import { ArrowRight, UsersThree } from '@phosphor-icons/react';
+import { RollNumber } from '../components/RollNumber.jsx';
 import { AVATARS } from '../data/media.js';
 
-export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast }) {
+export function MasteryView({ exam, es, embedded = false, onSelectCell, onDrillQuestion, showToast }) {
   const hm = exam.heatmap;
   const firstNoteKey = Object.keys(hm.notes)[0];
   const selectedKey = es.selectedHmCell && hm.notes[es.selectedHmCell]
@@ -30,18 +31,29 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
   });
 
   return (
-    <section aria-label="Mastery analytics and study pod">
-      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
-        <div className="phead" style={{ marginBottom: 0 }}>
-          <h1>Mastery</h1>
-          <p>{exam.name} readiness &amp; weak spots</p>
+    <section aria-label="Mastery analytics and study pod" id="profile-mastery-panel">
+      {embedded ? (
+        <div className="screen-header-row" style={{ marginBottom: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-secondary)' }}>
+            {exam.name} readiness &amp; weak spots
+          </span>
+          <span className="chip chip-correct tabular">
+            {exam.weeklyAccuracy > 0 ? <RollNumber value={exam.weeklyAccuracy} suffix="% Avg" /> : 'New Pack'}
+          </span>
         </div>
-        <span className="chip chip-correct tabular">
-          {exam.weeklyAccuracy > 0 ? `${exam.weeklyAccuracy}% Avg` : 'New Pack'}
-        </span>
-      </div>
+      ) : (
+        <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
+          <div className="phead" style={{ marginBottom: 0 }}>
+            <h1>Mastery</h1>
+            <p>{exam.name} readiness &amp; weak spots</p>
+          </div>
+          <span className="chip chip-correct tabular">
+            {exam.weeklyAccuracy > 0 ? <RollNumber value={exam.weeklyAccuracy} suffix="% Avg" /> : 'New Pack'}
+          </span>
+        </div>
+      )}
 
-      <div className="section-label anim-stagger" style={{ marginTop: 4, '--d': '30ms' }}>Discipline × Organ System</div>
+      <div className="section-label anim-stagger" style={{ '--d': '30ms' }}>Discipline × Organ System</div>
       <div className="card anim-stagger" style={{ padding: 11, '--d': '45ms' }}>
         <table className="heatmap-table" aria-label="Mastery percentage by discipline and organ system">
           <thead>
@@ -99,22 +111,30 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
       <div className="section-label anim-stagger" style={{ '--d': '75ms' }}>Confidence vs. Accuracy</div>
       <div className="quad-grid anim-stagger" style={{ '--d': '90ms' }}>
         <div className="quad-cell danger">
-          <div className="quad-count" style={{ color: 'var(--danger)' }}>{sureWrong}</div>
+          <div className="quad-count" style={{ color: 'var(--danger)' }}>
+            <RollNumber value={sureWrong} />
+          </div>
           <div className="quad-title">Confident + Wrong</div>
           <div className="quad-desc">Priority blind spots</div>
         </div>
         <div className="quad-cell">
-          <div className="quad-count" style={{ color: 'var(--correct)' }}>{sureRight}</div>
+          <div className="quad-count" style={{ color: 'var(--correct)' }}>
+            <RollNumber value={sureRight} />
+          </div>
           <div className="quad-title">Confident + Right</div>
           <div className="quad-desc">Exam-ready mastery</div>
         </div>
         <div className="quad-cell">
-          <div className="quad-count" style={{ color: 'var(--warning)' }}>{guessRight}</div>
+          <div className="quad-count" style={{ color: 'var(--warning)' }}>
+            <RollNumber value={guessRight} />
+          </div>
           <div className="quad-title">Guessed + Right</div>
           <div className="quad-desc">Fragile knowledge</div>
         </div>
         <div className="quad-cell">
-          <div className="quad-count" style={{ color: 'var(--ink-muted)' }}>{guessWrong}</div>
+          <div className="quad-count" style={{ color: 'var(--ink-muted)' }}>
+            <RollNumber value={guessWrong} />
+          </div>
           <div className="quad-title">Uncertain + Wrong</div>
           <div className="quad-desc">Review Smart Notes</div>
         </div>
@@ -151,7 +171,7 @@ export function MasteryView({ exam, es, onSelectCell, onDrillQuestion, showToast
                 </div>
               </div>
               <span className="tabular" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
-                {m.pct}%
+                <RollNumber value={m.pct} suffix="%" />
               </span>
             </div>
           );

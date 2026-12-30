@@ -1,35 +1,44 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookmarkSimple,
   CheckCircle,
   Flask,
-  Play,
+  ListChecks,
   PlayCircle,
-  Target,
+  SlidersHorizontal,
   Timer,
-  TrendUp,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
+import { RollNumber } from '../components/RollNumber.jsx';
 
 export function PracticeHubView({
   exam,
   es,
-  dailyGoal,
-  hubSection,
-  onChangeHubSection,
   onLaunchPractice,
   onLaunchMockSim,
   onOpenLearn,
   onOpenLabs,
 }) {
-  const carouselRef = useRef(null);
-  const practiceCardRef = useRef(null);
-  const mocksCardRef = useRef(null);
-
-  const [sessionMode, setSessionMode] = useState('tutor'); // 'tutor' | 'timed'
   const [filterType, setFilterType] = useState('all'); // 'all' | 'unanswered' | 'flagged' | 'high-yield'
   const [systemFilter, setSystemFilter] = useState('All');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openAbove, setOpenAbove] = useState(false);
+  const filterBtnRef = useRef(null);
+
+  const activeFilterCount = (filterType !== 'all' ? 1 : 0) + (systemFilter !== 'All' ? 1 : 0);
+
+  const toggleFiltersModal = () => {
+    setFiltersOpen((prev) => {
+      if (!prev) {
+        const rect = filterBtnRef.current?.getBoundingClientRect();
+        const spaceBelow = rect ? window.innerHeight - rect.bottom : 400;
+        setOpenAbove(spaceBelow < 308);
+      }
+      return !prev;
+    });
+  };
 
   const systems = useMemo(
     () => ['All', ...new Set(exam.questions.map((q) => q.system))],
@@ -37,55 +46,8 @@ export function PracticeHubView({
   );
 
   const submittedCount = Object.values(es.submitted).filter(Boolean).length;
-  const practicedTotal = exam.todayDoneBase + submittedCount;
-
-  const correctSubmitted = exam.questions.filter(
-    (q) => es.submitted[q.id] && q.options.find((o) => o.id === es.selected[q.id])?.isCorrect
-  ).length;
-  const liveAccuracy =
-    submittedCount > 0 ? Math.round((correctSubmitted / submittedCount) * 100) : exam.weeklyAccuracy;
-
   const isLiveMock = es.mockView === 'sim-result';
-  const base = exam.mockBaseline;
-  let mockScore = base.scorePct;
-  let mockChangedTotal = base.totalChanged;
-  let mockChangedWrong = base.changedWrong;
-  let mockPacing = base.pacingLabel;
-
-  if (isLiveMock) {
-    const mockCorrect = exam.questions.filter(
-      (q) => q.options.find((o) => o.id === es.mockAnswers[q.id])?.isCorrect
-    ).length;
-    mockScore = Math.round((mockCorrect / exam.questions.length) * 100);
-    mockChangedTotal = es.mockChanges;
-    mockChangedWrong = es.mockChangedFromCorrect;
-    mockPacing = `${Object.keys(es.mockAnswers).length}/${exam.questions.length} done`;
-  }
-
-  // Sync horizontal carousel position when parent switches hubSection (e.g. returning from mock sim)
-  useEffect(() => {
-    const track = carouselRef.current;
-    const target = hubSection === 'mocks' ? mocksCardRef.current : practiceCardRef.current;
-    if (!track || !target) return;
-    track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: 'auto' });
-  }, [hubSection]);
-
-  const handleCarouselScroll = () => {
-    const track = carouselRef.current;
-    if (!track || !mocksCardRef.current) return;
-    const threshold = mocksCardRef.current.offsetWidth * 0.42;
-    const next = track.scrollLeft > threshold ? 'mocks' : 'practice';
-    if (next !== hubSection) onChangeHubSection(next);
-  };
-
-  const scrollToSlide = (section) => {
-    onChangeHubSection(section);
-    const track = carouselRef.current;
-    const target = section === 'mocks' ? mocksCardRef.current : practiceCardRef.current;
-    if (track && target) {
-      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: 'smooth' });
-    }
-  };
+  const mockChangedWrong = isLiveMock ? es.mockChangedFromCorrect : exam.mockBaseline.changedWrong;
 
   const matchingQuestions = useMemo(() => {
     return exam.questions.filter((q) => {
@@ -96,16 +58,6 @@ export function PracticeHubView({
       return true;
     });
   }, [exam.questions, systemFilter, filterType, es.submitted, es.flagged]);
-
-  const handleStartConfigured = () => {
-    if (sessionMode === 'timed') {
-      onLaunchMockSim();
-      return;
-    }
-    const target = matchingQuestions[0] || exam.questions[0];
-    const idx = exam.questions.findIndex((q) => q.id === target.id);
-    onLaunchPractice(idx >= 0 ? idx : 0);
-  };
 
   // Last Practiced vignette calculation
   const lastQIndex = useMemo(() => {
@@ -127,212 +79,78 @@ export function PracticeHubView({
     return { label: key.replace('-', ' × '), ...note };
   }, [exam.heatmap.notes]);
 
+  const resetFilters = () => {
+    setFilterType('all');
+    setSystemFilter('All');
+  };
+
   return (
-    <section aria-label="the Lab practice and mock exams hub">
-      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
+    <section aria-label="Resident lab practice and mock exams hub" id="lab-home-section" className="lab-home-section">
+      <div className="lab-header-block anim-stagger" style={{ '--d': '0ms' }}>
         <div className="phead" style={{ marginBottom: 0 }}>
-          <h1>the Lab</h1>
+          <h1 className="lab-heading">
+            Resident <span className="lab-word-accent">lab</span>
+          </h1>
           <p>{exam.name} · Practice Q-Bank &amp; Mock Simulations</p>
         </div>
-        <button type="button" id="btn-lab-values" className="btn-secondary btn-sm" onClick={onOpenLabs}>
-          <Flask size={13} weight="bold" />
-          <span>Lab Values</span>
-        </button>
-      </div>
 
-      {/* Frosted 3-Stat Summary Strip */}
-      <div className="stats-row anim-stagger" style={{ '--d': '35ms' }}>
-        <div className="stat-card">
-          <div className="stat-icon blue">
-            <Target size={15} weight="duotone" />
-          </div>
-          <span className="stat-label">Q-Bank</span>
-          <span className="stat-value">{practicedTotal}/{dailyGoal}</span>
-          <span className="stat-sub">Today&apos;s goal</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon mint">
-            <TrendUp size={15} weight="duotone" />
-          </div>
-          <span className="stat-label">Accuracy</span>
-          <span className="stat-value">{liveAccuracy > 0 ? `${liveAccuracy}%` : '—'}</span>
-          <span className="stat-sub">{submittedCount > 0 ? 'Live block' : 'Tutor avg'}</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon amber">
-            <Timer size={15} weight="duotone" />
-          </div>
-          <span className="stat-label">Mock Score</span>
-          <span className="stat-value">{mockScore > 0 || isLiveMock ? `${mockScore}%` : '—'}</span>
-          <span className="stat-sub">{isLiveMock ? 'Latest sim' : 'Baseline'}</span>
-        </div>
-      </div>
-
-      {/* Synced Carousel Mode Pill Indicator */}
-      <div className="carousel-indicator-bar anim-stagger" style={{ '--d': '60ms' }}>
-        <button
-          type="button"
-          id="carousel-pill-practice"
-          className={`carousel-pill ${hubSection === 'practice' ? 'active' : ''}`}
-          onClick={() => scrollToSlide('practice')}
-        >
-          <span className="carousel-num">01</span>
-          <span>Practice Mode</span>
-        </button>
-        <button
-          type="button"
-          id="carousel-pill-mocks"
-          className={`carousel-pill ${hubSection === 'mocks' ? 'active' : ''}`}
-          onClick={() => scrollToSlide('mocks')}
-        >
-          <span className="carousel-num">02</span>
-          <span>Mock Exams</span>
-        </button>
-      </div>
-
-      {/* Horizontal Scroll-Snap Mode Carousel */}
-      <div className="lab-carousel-wrap anim-stagger" style={{ '--d': '85ms' }}>
-        <div
-          className="lab-carousel-track"
-          id="lab-mode-carousel"
-          ref={carouselRef}
-          onScroll={handleCarouselScroll}
-        >
-          {/* Card 1: Practice Mode (Oxford Sapphire) */}
-          <article
-            ref={practiceCardRef}
-            id="carousel-card-practice"
-            className="lab-mode-card mode-practice"
+        <div className="lab-header-actions" id="lab-header-actions">
+          <button
+            type="button"
+            id="btn-lab-top-practice"
+            className="lab-mini-pill is-practice"
+            onClick={() => onLaunchPractice(es.currentQIndex)}
+            aria-label="Start Practice"
           >
-            <div className="mode-card-top">
-              <span className="mode-card-eyebrow">Practice Mode · {exam.shortName}</span>
-              <span className="mode-card-badge tabular">{matchingQuestions.length} ready</span>
-            </div>
-            <h2 className="mode-card-title">Practice Clinical Vignettes</h2>
-            <p className="mode-card-sub">
-              Instant explanations, vitals highlighting, peer threads &amp; recall cards.
-            </p>
-
-            <div className="mode-chip-row">
-              <button
-                type="button"
-                className={`mode-chip ${sessionMode === 'tutor' ? 'active' : ''}`}
-                onClick={() => setSessionMode('tutor')}
-              >
-                Tutor Mode
-              </button>
-              <button
-                type="button"
-                className={`mode-chip ${sessionMode === 'timed' ? 'active' : ''}`}
-                onClick={() => setSessionMode('timed')}
-              >
-                Timed Block
-              </button>
-              {systems.slice(0, 4).map((sys) => (
-                <button
-                  key={sys}
-                  type="button"
-                  className={`mode-chip ${systemFilter === sys ? 'active' : ''}`}
-                  onClick={() => setSystemFilter(sys)}
-                >
-                  {sys}
-                </button>
-              ))}
-            </div>
-
-            <div className="mode-card-actions">
-              <button
-                type="button"
-                id="btn-launch-practice"
-                className="btn-hero-white"
-                onClick={handleStartConfigured}
-              >
-                <span>
-                  {sessionMode === 'timed'
-                    ? 'Start Timed Block'
-                    : `Start Practice (${matchingQuestions.length || exam.questions.length})`}
-                </span>
-                <ArrowRight size={13} weight="bold" />
-              </button>
-              <button
-                type="button"
-                className="btn-hero-ghost"
-                onClick={() => scrollToSlide('mocks')}
-              >
-                Mock Exams →
-              </button>
-            </div>
-          </article>
-
-          {/* Card 2: Timed Mock Exams (Clinical Slate-Teal) */}
-          <article
-            ref={mocksCardRef}
-            id="carousel-card-mocks"
-            className="lab-mode-card mode-mocks"
+            <ListChecks size={13} weight="bold" aria-hidden="true" />
+            <span>Practice</span>
+          </button>
+          <button
+            type="button"
+            id="btn-lab-top-mocks"
+            className="lab-mini-pill is-mocks"
+            onClick={onLaunchMockSim}
+            aria-label="Start Mock Exam"
           >
-            <div className="mode-card-top">
-              <span className="mode-card-eyebrow">Timed Simulation · {exam.shortName}</span>
-              <span className="mode-card-badge">
-                {mockScore >= 70 ? 'Pass Projection' : mockScore > 0 ? 'Needs Review' : 'Ready'}
-              </span>
-            </div>
-            <h2 className="mode-card-title">Timed Mock Simulations</h2>
-            <p className="mode-card-sub">
-              Strict exam-day pacing with no explanations until you finish the block.
-            </p>
-
-            <div className="mode-forensics-row">
-              <div className="mode-forensic-cell">
-                <strong className="tabular">{mockChangedWrong} of {mockChangedTotal}</strong>
-                <span>Changed C → W</span>
-              </div>
-              <div className="mode-forensic-cell">
-                <strong className="tabular">{mockPacing}</strong>
-                <span>{isLiveMock ? 'Completed' : 'Spent >2m & missed'}</span>
-              </div>
-            </div>
-
-            <div className="mode-card-actions">
-              <button
-                type="button"
-                id="btn-launch-mock-sim"
-                className="btn-hero-white"
-                style={{ color: '#123542' }}
-                onClick={onLaunchMockSim}
-              >
-                <Play size={12} weight="fill" />
-                <span>Start 6m Timed Mock</span>
-              </button>
-              <button
-                type="button"
-                className="btn-hero-ghost"
-                onClick={onLaunchMockSim}
-              >
-                Full {exam.shortName} Paper
-              </button>
-            </div>
-          </article>
+            <Timer size={13} weight="bold" aria-hidden="true" />
+            <span>Mocks</span>
+          </button>
+          <button
+            type="button"
+            id="btn-lab-values"
+            className="lab-mini-pill is-labs"
+            onClick={onOpenLabs}
+            aria-label="Lab Values"
+          >
+            <Flask size={13} weight="bold" aria-hidden="true" />
+            <span>Lab Values</span>
+          </button>
         </div>
       </div>
 
       {/* Last Practiced */}
-      <div className="section-label" style={{ marginTop: 14 }}>Last Practiced</div>
-      <div className="hub-card anim-stagger" id="lab-last-practiced" style={{ '--d': '110ms' }}>
+      <div className="section-label anim-stagger" style={{ '--d': '30ms' }}>Last Practiced</div>
+      <div className="hub-card anim-stagger" id="lab-last-practiced" style={{ '--d': '55ms' }}>
         <div className="last-prac-row">
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', marginBottom: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
               <span className="chip chip-accent">{lastQ.system}</span>
               <span className={`chip ${lastQDone ? (lastQCorrect ? 'chip-correct' : 'chip-danger') : 'chip-warning'}`}>
                 {lastQDone
                   ? (lastQCorrect ? 'Correct' : 'Needs Review')
-                  : `In Progress · ${submittedCount}/${exam.questions.length}`}
+                  : (
+                    <>
+                      <span>In Progress · </span>
+                      <RollNumber value={submittedCount} suffix={`/${exam.questions.length}`} />
+                    </>
+                  )}
               </span>
             </div>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink)' }}>
+            <div style={{ fontSize: 'var(--t-md)', fontWeight: 600, color: 'var(--ink)' }}>
               Q{lastQIndex + 1} · {lastQ.tags[0]}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 2 }}>
-              {lastQ.discipline} · {lastQ.difficulty} · {submittedCount}/{exam.questions.length} block solved
+            <div style={{ fontSize: 'var(--t-sm)', color: 'var(--ink-muted)', marginTop: 4 }}>
+              {lastQ.discipline} · {lastQ.difficulty} · <RollNumber value={submittedCount} suffix={`/${exam.questions.length} block solved`} />
             </div>
             <div className="last-prac-bar">
               <div className="progress-fill" style={{ width: `${Math.max(blockPct, submittedCount > 0 ? 18 : 8)}%` }} />
@@ -355,7 +173,7 @@ export function PracticeHubView({
 
       {/* What to Do Next */}
       <div className="section-label">What to Do Next</div>
-      <div className="ios-group anim-stagger" id="lab-what-next" style={{ '--d': '135ms', marginBottom: 12 }}>
+      <div className="ios-group anim-stagger" id="lab-what-next" style={{ '--d': '135ms' }}>
         <button
           type="button"
           className="ios-row"
@@ -383,7 +201,7 @@ export function PracticeHubView({
         <button
           type="button"
           className="ios-row"
-          onClick={() => scrollToSlide('mocks')}
+          onClick={onLaunchMockSim}
         >
           <span className="ios-icon bg-teal">
             <Timer size={15} weight="fill" />
@@ -419,24 +237,149 @@ export function PracticeHubView({
         </button>
       </div>
 
-      {/* Individual Case Drills with Filter Chips */}
-      <div className="section-label">Individual Case Drills</div>
-      <div className="chip-row" style={{ marginBottom: 8 }}>
-        {[
-          { id: 'all', label: `All (${exam.questions.length})` },
-          { id: 'unanswered', label: 'Unanswered' },
-          { id: 'flagged', label: 'Bookmarked' },
-          { id: 'high-yield', label: 'High-Yield' },
-        ].map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className={`qa-chip ${filterType === f.id ? 'active' : ''}`}
-            onClick={() => setFilterType(f.id)}
-          >
-            {f.label}
-          </button>
-        ))}
+      {/* Individual Case Drills with Glassmorphic Context Menu Filter Modal */}
+      <div className="drill-filter-header-wrap">
+        <div className="section-label-row" style={{ marginBottom: 0 }}>
+          <div className="section-label" style={{ margin: 0 }}>Individual Case Drills</div>
+          <div className="drill-filter-anchor">
+            <button
+              ref={filterBtnRef}
+              type="button"
+              id="btn-toggle-drill-filters"
+              className={`drill-glass-filter-btn ${filtersOpen ? 'is-open' : ''}`}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+              aria-controls="drill-filters-modal"
+              onClick={toggleFiltersModal}
+            >
+              <SlidersHorizontal size={13} weight="regular" aria-hidden="true" />
+              <span>{activeFilterCount > 0 ? `Filters · ${activeFilterCount}` : 'Filters'}</span>
+            </button>
+
+            {filtersOpen && (
+              <>
+                <div
+                  className="drill-filters-backdrop"
+                  id="drill-filters-backdrop"
+                  aria-hidden="true"
+                  onClick={() => setFiltersOpen(false)}
+                />
+                <div
+                  id="drill-filters-modal"
+                  role="dialog"
+                  aria-label="Filter case drills"
+                  className={`drill-filters-glass-modal ${openAbove ? 'is-above' : ''}`}
+                >
+                  <div className="drill-modal-head">
+                    <span className="drill-modal-title">Filter cases</span>
+                    <div className="drill-modal-head-actions">
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          id="btn-reset-drill-filters"
+                          className="drill-modal-reset"
+                          onClick={resetFilters}
+                        >
+                          Reset
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="drill-modal-close"
+                        aria-label="Close filters"
+                        onClick={() => setFiltersOpen(false)}
+                      >
+                        <X size={13} weight="bold" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="drill-modal-group-label">Status</div>
+                  <div className="chip-row">
+                    {[
+                      { id: 'all', label: `All (${exam.questions.length})` },
+                      { id: 'unanswered', label: 'Unanswered' },
+                      { id: 'flagged', label: 'Bookmarked' },
+                      { id: 'high-yield', label: 'High-Yield' },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className={`qa-chip ${filterType === f.id ? 'active' : ''}`}
+                        onClick={() => setFilterType(f.id)}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="drill-modal-group-label">System</div>
+                  <div className="lab-pills" style={{ marginBottom: 0 }}>
+                    {systems.map((sys) => (
+                      <button
+                        key={sys}
+                        type="button"
+                        className={`qa-chip ${systemFilter === sys ? 'active' : ''}`}
+                        onClick={() => setSystemFilter(sys)}
+                      >
+                        {sys}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    id="btn-apply-drill-filters"
+                    className="drill-modal-apply"
+                    onClick={() => setFiltersOpen(false)}
+                  >
+                    Show {matchingQuestions.length} {matchingQuestions.length === 1 ? 'case' : 'cases'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="active-drill-filters" id="active-drill-filters" aria-label="Selected filters">
+            {filterType !== 'all' && (
+              <button
+                type="button"
+                className="selected-filter-pill"
+                onClick={() => setFilterType('all')}
+                aria-label={`Remove ${filterType} filter`}
+              >
+                <span>
+                  {filterType === 'unanswered'
+                    ? 'Unanswered'
+                    : filterType === 'flagged'
+                    ? 'Bookmarked'
+                    : 'High-Yield'}
+                </span>
+                <X size={11} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+            {systemFilter !== 'All' && (
+              <button
+                type="button"
+                className="selected-filter-pill"
+                onClick={() => setSystemFilter('All')}
+                aria-label={`Remove ${systemFilter} filter`}
+              >
+                <span>{systemFilter}</span>
+                <X size={11} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="selected-filter-clear"
+              onClick={resetFilters}
+            >
+              Clear
+            </button>
+          </div>
+        )}
       </div>
 
       <div>

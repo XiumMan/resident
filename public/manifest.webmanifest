@@ -44,21 +44,21 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Resident Forum",
+      "name": "Resident forum",
       "short_name": "Forum",
       "url": "/?tab=forum",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Full-Screen Chat",
-      "short_name": "Chat",
-      "url": "/?tab=chat",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Medical Library",
       "short_name": "Library",
       "url": "/?tab=library",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Resident store",
+      "short_name": "Store",
+      "url": "/?tab=store",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

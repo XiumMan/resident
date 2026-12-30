@@ -22,7 +22,7 @@ export function EcgSvg({ theme, withFindings }) {
       width="100%"
       role="img"
       aria-label="12-lead ECG showing ST elevation in leads II, III greater than II, aVF, and right-sided lead V4R"
-      style={{ display: 'block', background: bg, borderRadius: 10 }}
+      style={{ display: 'block', background: bg, borderRadius: 'var(--sq-sm)' }}
     >
       <defs>
         <pattern id="ecgSmall" width="8" height="8" patternUnits="userSpaceOnUse">
@@ -34,7 +34,7 @@ export function EcgSvg({ theme, withFindings }) {
         </pattern>
       </defs>
       <rect width="400" height="220" fill="url(#ecgBig)" />
-      <g fontFamily="Inter, Plus Jakarta Sans, system-ui, sans-serif" fontSize="10" fontWeight="700" fill={labelColor}>
+      <g fontFamily="Noto Sans, Open Sans, -apple-system, system-ui, sans-serif" fontSize="10" fontWeight="600" fill={labelColor}>
         <text x="10" y="18">II</text>
         <text x="10" y="68">III</text>
         <text x="10" y="118">aVF</text>

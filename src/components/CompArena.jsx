@@ -61,7 +61,7 @@ export function CompArena({
           return (
             <div key={q.id} className="comp-q-card">
               <div className="comp-q-stem">
-                <span className="tabular" style={{ color: 'var(--accent)', fontWeight: 800, marginRight: 4 }}>
+                <span className="tabular" style={{ color: 'var(--accent)', fontWeight: 600, marginRight: 4 }}>
                   Q{qIdx + 1}.
                 </span>
                 {q.prompt}

@@ -63,7 +63,7 @@ export function BookDetailView({
             <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               {book.publisher}
             </div>
-            <h1 style={{ margin: '2px 0 3px', fontSize: 17, fontWeight: 800, lineHeight: 1.22, color: 'var(--ink)' }}>
+            <h1 style={{ margin: '2px 0 3px', fontSize: 18, fontWeight: 700, lineHeight: 1.22, color: 'var(--ink)' }}>
               {book.title}
             </h1>
             <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginBottom: 5 }}>

@@ -27,7 +27,6 @@ import {
 } from '../data/libraryData.js';
 import { BOOK_COVERS } from '../data/media.js';
 import { BookDetailView } from './BookDetailView.jsx';
-import { BookStoreView } from './BookStoreView.jsx';
 import { ClinicalDocumentView } from './ClinicalDocumentView.jsx';
 import { LearnView } from './LearnView.jsx';
 
@@ -47,6 +46,7 @@ export function LibraryView({
   libraryRoute,
   courseStates,
   onSetLibraryRoute,
+  onOpenStore,
   onUpdateCourseState,
   onOpenGlossary,
   onSaveChapterNote,
@@ -80,9 +80,14 @@ export function LibraryView({
   const dockRef = useRef(null);
   const tabRefs = useRef({});
   const [blobX, setBlobX] = useState(null);
+  const [gooReady, setGooReady] = useState(false);
 
   useLayoutEffect(() => {
-    if (libraryRoute.view !== 'home') return undefined;
+    if (libraryRoute.view !== 'home') {
+      setGooReady(false);
+      return undefined;
+    }
+    let rafId = null;
     const measure = () => {
       const dock = dockRef.current;
       const btn = tabRefs.current[tab];
@@ -92,10 +97,14 @@ export function LibraryView({
       setBlobX(btnRect.left - dockRect.left + btnRect.width / 2);
     };
     measure();
+    rafId = window.requestAnimationFrame(() => {
+      setGooReady(true);
+    });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     if (ro && dockRef.current) ro.observe(dockRef.current);
     window.addEventListener('resize', measure);
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
       window.removeEventListener('resize', measure);
     };
@@ -220,28 +229,6 @@ export function LibraryView({
         }}
         onOpenGlossary={onOpenGlossary}
         onSaveChapterNote={onSaveChapterNote}
-        showToast={showToast}
-      />
-    );
-  }
-
-  // ================= SUB-ROUTE: SEPARATE BOOK STORE SECTION =================
-  if (libraryRoute.view === 'store') {
-    return (
-      <BookStoreView
-        activeExamId={activeExamId}
-        ownedBookIds={ownedBookIds}
-        bookVotes={bookVotes}
-        onBackToLibrary={() => {
-          onSetLibraryRoute({ view: 'home', tab: 'books' });
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }}
-        onOpenBookDetail={(bookId) => {
-          onSetLibraryRoute({ view: 'book-detail', bookId, returnTo: 'store' });
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }}
-        onBuyBook={onBuyBook}
-        onSaveNote={onSaveNote}
         showToast={showToast}
       />
     );
@@ -373,22 +360,6 @@ export function LibraryView({
   // ================= MAIN LIBRARY VIEW (5 Circular Gooey Tabs) =================
   return (
     <section aria-label="Library books, short courses, full clinical notes, updates and Rx">
-      {/* Hidden SVG Gooey Liquid Filter for Circular Icon Tabs */}
-      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none' }}>
-        <defs>
-          <filter id="gooey-liquid-filter">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="6.5" result="blur" />
-            <feColorMatrix
-              in="blur"
-              mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -9"
-              result="goo"
-            />
-            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-          </filter>
-        </defs>
-      </svg>
-
       <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
         <div className="phead" style={{ marginBottom: 0 }}>
           <h1>Library</h1>
@@ -410,7 +381,7 @@ export function LibraryView({
 
       {/* 5 Circular Gooey Fluid Liquid Icon Tabs */}
       <div className="gooey-tab-dock anim-stagger" id="library-gooey-tabs" ref={dockRef} style={{ '--d': '35ms' }}>
-        <div className="gooey-liquid-stage" aria-hidden="true">
+        <div className={`gooey-liquid-stage ${gooReady ? 'is-ready' : ''}`} aria-hidden="true">
           {blobX !== null && (
             <>
               <span
@@ -418,8 +389,12 @@ export function LibraryView({
                 style={{ transform: `translate3d(${blobX - 21}px, 0, 0)` }}
               />
               <span
+                className="gooey-blob-mid"
+                style={{ transform: `translate3d(${blobX - 18.5}px, 0, 0)` }}
+              />
+              <span
                 className="gooey-blob-trail"
-                style={{ transform: `translate3d(${blobX - 16.5}px, 0, 0)` }}
+                style={{ transform: `translate3d(${blobX - 16}px, 0, 0)` }}
               />
             </>
           )}
@@ -474,7 +449,7 @@ export function LibraryView({
       {/* ================= TAB 1: BOOKS + GRAPHIC BOOK STORE LINK CARD ================= */}
       {tab === 'books' && (
         <div className="anim-stagger" style={{ '--d': '85ms' }}>
-          <div className="section-label" style={{ marginTop: 2 }}>
+          <div className="section-label">
             My Library &amp; Partner PDFs ({ownedBooks.length})
           </div>
           {ownedBooks.length === 0 ? (
@@ -502,15 +477,12 @@ export function LibraryView({
             </div>
           )}
 
-          {/* Prominent Graphic Store Showcase Card -> Opens Separate BookStoreView Section */}
+          {/* Prominent Graphic Store Showcase Card -> Opens Standalone Resident store Tab */}
           <button
             type="button"
             id="card-open-book-store"
             className="store-graphic-card"
-            onClick={() => {
-              onSetLibraryRoute({ view: 'store', tab: 'books' });
-              window.scrollTo({ top: 0, behavior: 'instant' });
-            }}
+            onClick={() => onOpenStore?.()}
           >
             <svg className="store-card-orbits" viewBox="0 0 220 140" aria-hidden="true">
               <circle cx="170" cy="70" r="88" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1.2" />
@@ -518,7 +490,9 @@ export function LibraryView({
             </svg>
 
             <div className="store-card-copy">
-              <span className="store-card-eyebrow">Medical Book Store</span>
+              <span className="store-card-eyebrow">
+                Resident <span className="store-word-accent">store</span>
+              </span>
               <h2 className="store-card-title">Browse &amp; Buy Exam Textbooks</h2>
               <p className="store-card-sub">
                 {unownedCount} publisher &amp; fellow PDFs with exam recommendation meters
@@ -591,7 +565,7 @@ export function LibraryView({
             ))}
           </div>
 
-          <div className="section-label" style={{ marginTop: 2 }}>
+          <div className="section-label">
             Short Video Courses ({filteredCourses.length})
           </div>
 

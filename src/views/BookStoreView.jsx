@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   MagnifyingGlass,
   Storefront,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet.jsx';
 import { BookModal } from '../components/BookModal.jsx';
+import { RollNumber } from '../components/RollNumber.jsx';
 import { EXAM_LABELS, LIBRARY_BOOKS } from '../data/libraryData.js';
 import { BOOK_COVERS } from '../data/media.js';
+import { BookDetailView } from './BookDetailView.jsx';
 
 const EXAM_KEYS = ['fcps1', 'mrcp1', 'step2ck', 'plab1'];
 
@@ -16,8 +17,9 @@ export function BookStoreView({
   activeExamId,
   ownedBookIds,
   bookVotes,
-  onBackToLibrary,
-  onOpenBookDetail,
+  storeRoute = { view: 'home' },
+  onSetStoreRoute,
+  onToggleBookVote,
   onBuyBook,
   onSaveNote,
   showToast,
@@ -68,36 +70,82 @@ export function BookStoreView({
     [showOwned, ownedBookIds, examFilter, specialtyFilter, q]
   );
 
-  const openModal = (book) => {
+  const openModal = (book, initialTab = 'details', pageIdx = 0) => {
     setModalBook(book);
-    setModalTab('details');
+    setModalTab(initialTab);
     setModalRecExam(activeExamId || 'fcps1');
-    setReaderPage(0);
+    setReaderPage(pageIdx);
   };
 
-  return (
-    <section aria-label="Medical Book Store" id="book-store-page">
-      {/* Top Back Bar */}
-      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms', marginBottom: 10 }}>
-        <button
-          type="button"
-          id="btn-back-from-store"
-          className="btn-secondary btn-sm"
-          onClick={onBackToLibrary}
-        >
-          <ArrowLeft size={13} weight="bold" />
-          <span>Library</span>
-        </button>
-        <span className="chip chip-correct tabular">Owned ({ownedBookIds.length})</span>
-      </div>
+  const openDetail = (bookId) => {
+    onSetStoreRoute?.({ view: 'book-detail', bookId });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
-      <div className="phead anim-stagger" style={{ '--d': '20ms' }}>
-        <h1>Medical Book Store</h1>
-        <p>Exam-rated textbooks &amp; fellow-authored PDFs distributed directly</p>
+  // Dedicated Book Detail Page inside standalone Resident store
+  if (storeRoute?.view === 'book-detail') {
+    const detailBook = LIBRARY_BOOKS.find((b) => b.id === storeRoute.bookId) || LIBRARY_BOOKS[0];
+    const isOwned = ownedBookIds.includes(detailBook.id);
+    const isVoted = Boolean(bookVotes[`${detailBook.id}:${activeExamId}`]);
+    return (
+      <>
+        <BookDetailView
+          book={detailBook}
+          activeExamId={activeExamId}
+          isOwned={isOwned}
+          isVoted={isVoted}
+          onBack={() => {
+            onSetStoreRoute?.({ view: 'home' });
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}
+          onToggleVote={() => onToggleBookVote?.(detailBook.id, activeExamId)}
+          onBuyBook={onBuyBook}
+          onOpenReaderChapter={(b, pageIdx) => openModal(b, 'sample', pageIdx)}
+          onSelectRelatedBook={(rel) => openDetail(rel.id)}
+        />
+        {modalBook && (
+          <BookModal
+            book={modalBook}
+            activeExamId={activeExamId}
+            modalTab={modalTab}
+            modalRecExam={modalRecExam}
+            readerPage={readerPage}
+            isOwned={ownedBookIds.includes(modalBook.id)}
+            bookVotes={bookVotes}
+            onChangeModalTab={setModalTab}
+            onChangeRecExam={setModalRecExam}
+            onChangePage={setReaderPage}
+            onBuyBook={onBuyBook}
+            onSaveNote={onSaveNote}
+            onOpenFullPage={() => {
+              const id = modalBook.id;
+              setModalBook(null);
+              openDetail(id);
+            }}
+            onClose={() => setModalBook(null)}
+            showToast={showToast}
+          />
+        )}
+      </>
+    );
+  }
+
+  return (
+    <section aria-label="Resident store" id="book-store-page">
+      <div className="screen-header-row anim-stagger" style={{ '--d': '0ms' }}>
+        <div className="phead" style={{ marginBottom: 0 }}>
+          <h1 className="store-heading">
+            Resident <span className="store-word-accent">store</span>
+          </h1>
+          <p>Exam-rated textbooks &amp; fellow-authored PDFs</p>
+        </div>
+        <span className="chip chip-correct tabular" style={{ flexShrink: 0 }}>
+          Owned (<RollNumber value={ownedBookIds.length} />)
+        </span>
       </div>
 
       {/* Spotlight Hero Card */}
-      <div className="store-spotlight anim-stagger" style={{ '--d': '45ms' }}>
+      <div className="store-spotlight anim-stagger" style={{ '--d': '45ms', marginTop: 12 }}>
         <div className="book-thumb store-spotlight-cover">
           <img src={BOOK_COVERS[spotlightBook.cover]} alt={spotlightBook.title} />
         </div>
@@ -110,7 +158,9 @@ export function BookStoreView({
             {spotlightBook.publisher} · {spotlightBook.edition}
           </div>
           <div className="store-spotlight-rec">
-            <span className="tabular">{spotRec.pct}% doctors recommend</span>
+            <span className="tabular">
+              <RollNumber value={spotRec.pct} suffix="% doctors recommend" />
+            </span>
             <div className="store-spotlight-track">
               <div style={{ width: `${spotRec.pct}%` }} />
             </div>
@@ -129,7 +179,7 @@ export function BookStoreView({
               type="button"
               className="btn-hero-ghost"
               style={{ height: 29, padding: '0 10px', fontSize: 10.5 }}
-              onClick={() => onOpenBookDetail(spotlightBook.id)}
+              onClick={() => openDetail(spotlightBook.id)}
             >
               Full Details →
             </button>
@@ -192,7 +242,7 @@ export function BookStoreView({
         ))}
       </div>
 
-      <div className="section-label" style={{ marginTop: 2 }}>
+      <div className="section-label">
         Catalog · {filteredBooks.length} {filteredBooks.length === 1 ? 'book' : 'books'}
       </div>
 
@@ -235,12 +285,12 @@ export function BookStoreView({
       {/* Doctor Author Distributor Card */}
       <div className="author-store-banner" style={{ marginTop: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-          <span className="ios-icon bg-teal" style={{ width: 32, height: 32, borderRadius: 10 }}>
+          <span className="ios-icon bg-teal" style={{ width: 32, height: 32, borderRadius: 'var(--sq-sm)' }}>
             <Storefront size={16} weight="fill" />
           </span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>
-              Publish with the Resident Store
+              Publish with Resident <span className="store-word-accent">store</span>
             </div>
             <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
               Doctors author &amp; sell PDFs — we distribute directly (85% royalty)
@@ -274,7 +324,7 @@ export function BookStoreView({
           onOpenFullPage={() => {
             const id = modalBook.id;
             setModalBook(null);
-            onOpenBookDetail(id);
+            openDetail(id);
           }}
           onClose={() => setModalBook(null)}
           showToast={showToast}
@@ -282,9 +332,9 @@ export function BookStoreView({
       )}
 
       {showAuthorInfo && (
-        <BottomSheet title="the Resident Store · Authors" onClose={() => setShowAuthorInfo(false)}>
+        <BottomSheet title="Resident store · Authors" onClose={() => setShowAuthorInfo(false)}>
           <p style={{ fontSize: 13, lineHeight: 1.56, color: 'var(--ink-secondary)', margin: '0 0 10px' }}>
-            Verified fellows and residents can publish their own PDF handbooks, ECG atlases, and high-yield guides directly inside the <strong>Medical Book Store</strong>.
+            Verified fellows and residents can publish their own PDF handbooks, ECG atlases, and high-yield guides directly inside <strong>Resident <span className="store-word-accent">store</span></strong>.
           </p>
           <div className="card-subtle" style={{ marginBottom: 12, fontSize: 12, lineHeight: 1.6 }}>
             <div>• <strong>85%</strong> direct author royalty on digital sales</div>

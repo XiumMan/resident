@@ -41,7 +41,7 @@ export function BookModal({
           <div style={{ fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--accent)' }}>
             {book.publisher}
           </div>
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--ink)', lineHeight: 1.24, marginTop: 1 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.24, marginTop: 1 }}>
             {book.title}
           </div>
           <div style={{ fontSize: 11, color: 'var(--ink-secondary)', marginTop: 2 }}>
@@ -64,7 +64,7 @@ export function BookModal({
             <img src={AVATARS.dr3} alt="Reviewer 3" />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink)' }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink)' }}>
               {recPct}% recommend for {EXAM_LABELS[modalRecExam]}
             </div>
             <div style={{ fontSize: 10, color: 'var(--ink-muted)' }} className="tabular">
